@@ -85,13 +85,33 @@ def cancel_pending()->str:
 @app.tool()
 def tools(limit:int=100,offset:int=0)->list[dict]:
     """Read VCarve 12.5 tool names and cutting presets. Rate and length units are native database codes. Verify settings locally."""
-    path=Path(os.environ["PROGRAMDATA"])/"Vectric/VCarve Pro/V12.5/ToolDatabase/tools.vtdb"
+    path=Path(os.environ.get("PROGRAMDATA") or Path.home().anchor+"ProgramData")/"Vectric/VCarve Pro/V12.5/ToolDatabase/tools.vtdb"
     if not path.is_file(): return []
-    db=sqlite3.connect(path.as_uri()+"?mode=ro",uri=True)
+    def query(src):
+        db=sqlite3.connect(src.as_uri()+"?mode=ro",uri=True)
+        try:
+            db.row_factory=sqlite3.Row
+            return planner.lookup(db,limit,offset)
+        finally:
+            db.close()
     try:
-        db.row_factory=sqlite3.Row
-        return planner.lookup(db,limit,offset)
-    finally: db.close()
+        return query(path)
+    except sqlite3.OperationalError as error:
+        # Some WAL databases cannot open read-only without permission to create
+        # sidecars. Read a stable private copy only when no journal is active.
+        def stable():
+            if any(Path(str(path)+suffix).exists() for suffix in ("-wal","-journal")):
+                raise ValueError("Tool database is active. Close the tool editor and retry.") from error
+            stat=path.stat()
+            return stat.st_size,stat.st_mtime_ns
+        before=stable()
+        with tempfile.TemporaryDirectory() as temp:
+            copy=Path(temp)/"tools.vtdb"
+            shutil.copyfile(path,copy)
+            if stable()!=before: raise ValueError("Tool database changed. Retry the lookup.")
+            try: return query(copy)
+            except sqlite3.DatabaseError as exc:
+                raise ValueError("Cannot read this tool database. Check the VCarve version.") from exc
 
 @app.tool()
 def import_drawing(filename:str,width:float,height:float,thickness:float)->dict:

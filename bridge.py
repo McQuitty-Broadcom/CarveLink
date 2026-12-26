@@ -8,7 +8,7 @@ from pathlib import Path
 from math import hypot, isfinite
 from checks import bounds, check
 
-VERSION="0.7.0-alpha"
+VERSION="0.7.1-alpha"
 PROTO="4"
 PENDING=f"pending-v{PROTO}.txt"
 RUNNING=f"running-v{PROTO}.txt"
@@ -151,9 +151,30 @@ def register(c):
         archive(c.home,RUNNING,"interrupted")
         return "Archived. Reinspect before staging a new operation."
 
+def common_documents():
+    """Resolve Common Documents when an MCP client filters PUBLIC."""
+    if os.name=="nt":
+        import ctypes
+        path=ctypes.create_unicode_buffer(32768)
+        if ctypes.windll.shell32.SHGetFolderPathW(None,0x002e,None,0,path)==0 and path.value:
+            return Path(path.value)
+    return Path.home().parent/"Public"/"Documents"
+
+def gadget_location():
+    env=os.environ.get("PUBLIC")
+    docs=Path(env)/"Documents" if env and Path(env).is_absolute() else common_documents()
+    return docs/"Vectric Files/Gadgets/VCarve Pro V12.5/CarveLink/CarveLink.lua"
+
 def diagnostics(c):
-    public=Path(os.environ.get("PUBLIC","."))/"Documents/Vectric Files/Gadgets"
-    gadget=public/"VCarve Pro V12.5/CarveLink/CarveLink.lua"
+    gadget=gadget_location()
+    public=gadget.parents[2]
+    try:
+        status="matched" if gadget.read_bytes()==Path(__file__).with_name("CarveLink.lua").read_bytes() else "different"
+    except FileNotFoundError: status="missing"
+    except OSError: status="unreadable"
+    try: queue=c.queue_status()
+    except (ValueError,OSError,IndexError):
+        queue="Malformed or unreadable queue. Inspect the local files before continuing."
     exe=c.home/"CarveLink.exe"
     config=Path.home()/".codex/config.toml"
     try:
@@ -167,6 +188,6 @@ def diagnostics(c):
     import maintenance
     return dict(updates=maintenance.updates(c.home,VERSION),version=VERSION,installed_version=VERSION if match else "unverified",
                 detected_gadget_folders=[p.name for p in public.glob("*") if p.is_dir()],
-                matching_gadget=gadget.is_file() and gadget.read_bytes()==Path(__file__).with_name("CarveLink.lua").read_bytes(),
-                installed=exe.is_file(),queue=c.queue_status(),codex_config=valid,
+                matching_gadget=status=="matched",gadget_status=status,
+                installed=exe.is_file(),queue=queue,codex_config=valid,
                 legacy_queue=any((c.home/n).exists() for n in LEGACY))

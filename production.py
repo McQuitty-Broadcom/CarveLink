@@ -1,5 +1,5 @@
 """Multi-cabinet plans and stock accounting."""
-import csv,json,math,re,uuid,fronts
+import csv,json,math,re,uuid,fronts,sys
 from collections import Counter
 from contextlib import contextmanager
 from html import escape
@@ -35,9 +35,20 @@ class Placement(BaseModel):
 def stock_file(c):
     root=c.projects/"Production"
     root.mkdir(exist_ok=True,parents=True)
-    lock=root/"inventory.lock"
-    try: handle=lock.open("x")
-    except FileExistsError: raise ValueError("Inventory busy. Check for an interrupted update.")
+    # A process-owned byte lock survives neither a crash nor a killed host.
+    # Keep the same file in place so competing clients always lock the same inode.
+    handle=(root/"inventory.lock").open("a+b")
+    try:
+        if sys.platform=="win32":
+            import msvcrt
+            handle.seek(0)
+            msvcrt.locking(handle.fileno(),msvcrt.LK_NBLCK,1)
+        else:
+            import fcntl
+            fcntl.flock(handle,fcntl.LOCK_EX|fcntl.LOCK_NB)
+    except OSError as exc:
+        handle.close()
+        raise ValueError("Inventory busy or inaccessible. Wait for the other writer and retry.") from exc
     try:
         path=root/"inventory.json"
         stock=json.loads(path.read_text()) if path.exists() else dict(revision=0,items=[])
@@ -48,7 +59,6 @@ def stock_file(c):
             write_atomic(path,json.dumps(stock,indent=2).encode())
     finally:
         handle.close()
-        lock.unlink(missing_ok=True)
 
 def validate_layout(c,placements):
     if not 1<=len(placements)<=80: raise ValueError("Supply 1 to 80 cabinet positions")

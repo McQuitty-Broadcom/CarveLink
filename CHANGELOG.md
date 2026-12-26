@@ -1,5 +1,10 @@
 # Changes
 
+## 0.7.1-alpha
+- Find the public gadget and tool database when clients omit Windows environment variables. Verify installed files and report gadget status.
+- Recover inventory locks on process exit and handle damaged update settings and queue diagnostics.
+- Review exported outside-vector changes with sync_project and create a new revision. Existing machining schedules stay protected. The 0.6.0 gadget remains compatible.
+
 ## 0.7.0-alpha
 - Add Shaker and raised panel schedules, drawer boxes, slide drilling, blind corners, sink bases, appliance bays, fillers, finished ends and toe skins.
 - Add FaceFrame and Frameless presets, measured material profiles, saved hardware measurements and stock pricing. Include new parts in the assembly, nesting, labels and estimate.

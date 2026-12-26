@@ -88,7 +88,7 @@ def setup(home):
     import io
     from tkinter import messagebox as ui
     exe=home/"CarveLink.exe"
-    gadget=Path(os.environ["PUBLIC"])/"Documents/Vectric Files/Gadgets/VCarve Pro V12.5/CarveLink/CarveLink.lua"
+    gadget=bridge.gadget_location()
     config=Path.home()/".codex/config.toml"
     src=Path(__file__).with_name("CarveLink.lua").read_bytes()
     running=Path(sys.executable)
@@ -115,7 +115,7 @@ def setup(home):
         ui.showinfo("CarveLink","Maintenance complete. Check client configuration and restart VCarve.")
         return
     mode="Upgrade or repair" if exe.exists() else "Install"
-    if not ui.askyesno("CarveLink 0.7.0 alpha",f"{mode} for this user? Close running MCP clients first.\n{home}\nThe new server needs the matching 0.6.0 gadget."): return
+    if not ui.askyesno("CarveLink 0.7.1 alpha",f"{mode} for this user? Close running MCP clients first.\n{home}\nThe new server needs the matching 0.6.0 gadget."): return
     buf=io.BytesIO()
     with zipfile.ZipFile(buf,"w",zipfile.ZIP_DEFLATED) as z:
         z.writestr("CarveLink/CarveLink.lua",src)
@@ -137,6 +137,8 @@ def setup(home):
     except PermissionError:
         if not ui.askyesno("Protected files","Install the local files only? You will need to install the gadget and configure your client manually."): return
         apply({p:d for p,d in files.items() if p in local})
+    if any(p.read_bytes()!=files[p] for p in local if p in files):
+        raise ValueError("Installed files differ from the package. Close clients and retry the upgrade.")
     tips=[]
     if not gadget.exists() or gadget.read_bytes()!=src: tips.append("Install CarveLink.vgadget from the ZIP before use.")
     if config not in files: tips.append("Check client settings against client.json or codex.toml.")

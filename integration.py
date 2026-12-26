@@ -50,6 +50,9 @@ async def verify():
                     name="drawing."+ext
                     (inbox/name).write_bytes((base/("1."+ext)).read_bytes())
                     await call("import_drawing",filename=name,width=48,height=96,thickness=.75)
+                sync=await call("sync_project",project=result["case"]["project"],filename="drawing.svg")
+                rev=await call("sync_project",project=result["case"]["project"],filename="drawing.svg",review_id=sync["review_id"])
+                assert rev["parent"]!=rev["project"]
                 snapshot=Path(root)/"CarveLink"/bridge.SNAPSHOT
                 snapshot.parent.mkdir(exist_ok=True)
                 snapshot.write_text(f"48 96 0.75\nV{bridge.PROTO} 1 1 0 111 -\n")
