@@ -1,60 +1,54 @@
-# CarveLink · 0.2 alpha
+# CarveLink 0.3 alpha
 
-Thomas McQuitty · GitHub @chipset · MIT
+Local MCP server and Lua gadget for VCarve Pro 12.5 on Windows. Design cabinets in inches, inspect numbered sheets and send one drawing at a time to VCarve. Independent project by Thomas McQuitty (@chipset), MIT licensed. Vectric software and tool databases are not distributed.
 
-Independent Windows project for VCarve Pro 12.5. Requires a licensed VCarve installation for live drawing. No Vectric software included. No dependency on AspireMCP. Uses the Python MCP SDK and third-party packages under their respective licenses.
+**[Download the Windows ZIP](https://github.com/McQuitty-Broadcom/CarveLink/releases/download/v0.3.0-alpha/CarveLink-0.3-Windows.zip)** | [Changes](CHANGELOG.md) | [Safety and reporting](SECURITY.md)
 
-## Try it locally
+![Example of an upper cabinet with dados and two pin rows per side](upper-example.svg)
 
-Extract the Windows ZIP and run CarveLink.exe without arguments for interactive setup. It is unsigned. The setup copies itself to %LOCALAPPDATA%/CarveLink and attempts to add CarveLink.lua under Public Documents/Vectric Files/Gadgets/VCarve Pro V12.5/CarveLink. Write access is required. Setup offers to append an entry to an existing Codex config and creates client.json for other local stdio clients. Restart the client and VCarve. For a portable server, skip setup and configure the absolute path of CarveLink.exe with argument --stdio. Hosted clients without local process support need a separate integration.
+### Install or upgrade
 
-If setup cannot write the public gadget folder, use Gadgets > Install New Gadget with CarveLink.vgadget. If the client configuration is protected, review the codex.toml snippet under %LOCALAPPDATA%/CarveLink and add it once to the user config. The server also works without the gadget via DXF.
+1. Close MCP clients. Finish or cancel legacy pending operations before upgrading. Keep the old ZIP if you might revert. Back up custom gadgets.
+2. Extract the ZIP. Run the unsigned CarveLink.exe with no arguments from the extracted folder. Verify the archive against SHA256SUMS.txt first. The setup offers to install the server in %LOCALAPPDATA%\CarveLink, the public VCarve Pro 12.5 gadget and a missing entry in an existing Codex config.
+3. If necessary choose **Gadgets > Install New Gadget** and select CarveLink.vgadget. Check the client against client.json or codex.toml in the installation folder. Portable clients can launch the absolute path to CarveLink.exe with the argument --stdio. A local stdio client is required.
+4. Restart VCarve and the MCP client. Ask for diagnostics and verify matching_gadget. 0.3 uses separate queue and inspection files. Do not mix gadget and server versions. For portable use create %LOCALAPPDATA%\CarveLink before the first inspection.
+5. Run the extracted executable with --rollback to restore saved previous binaries after an upgrade, or --uninstall to remove installed binaries and matching configuration. Close clients first. Projects, backups, custom entries and modified gadgets may remain. Inspect the client configuration afterward.
 
-## Cabinet examples
+### Try these prompts
 
-- For a three-drawer case, call drawer_cabinet with width 25, height 34.5, depth 20.75 and front_heights [7, 11, 16]. Defaults use 0.75 case stock, 0.5 box stock, 18 inch slides with 0.5 clearance per side and 0.125 reveals. Heights must sum to case height after adding all gaps. Open the case and boxes overview.html files separately. The example is a cabinet only, without casters or countertop.
-- For a pair of slab doors, call door_cabinet with width 30, height 36, depth 20 and shelves 1. Both cabinet styles include the applied back in the case depth. Add the front thickness and hardware projection for total depth. Check hardware templates before machining.
-- Ask your client to make an open cabinet 25 wide, 34.5 high and 20.75 deep with two fixed shelves from 0.75 plywood. Review all sheets under Documents/CarveLink Projects. Dimensions are inches. Each project includes a printable overview.html, DXF, SVG, parts.csv and plan.json. Cabinet projects include assembly notes. Rectangular nesting preserves orientation and uses equal margins and part spacing. Choose spacing for cutter diameter, tabs and clamps. Moved parts and drawn polygons need manual overlap checks.
+- Create a 24 x 34.5 x 24 base_cabinet in 0.72 inch plywood with 0.25 inch deep dados, 0.006 extra fit, a 4 x 3 toe recess and one fixed shelf.
+- Create a 24 x 30 x 12 upper_cabinet with two adjustable shelves. Validate each sheet for a 0.25 inch cutter. Show the cut list and estimate material at $65 per case sheet and $35 per back sheet.
+- Draw a pantry_cabinet and a separate face_frame. Show the dimensions before cutting. Check hinge, anti-tip and wall attachment requirements separately.
+- Make a drawer_cabinet 25 wide, 34.5 high and 20.75 deep with front_heights [7, 11, 16]. Show both case and drawer box projects.
 
-## Transfer to VCarve
+### Workflow
 
-1. Start with a disposable blank single-sided sheet, lower-left datum, zero offset, matching width, height and thickness. Review the numbered SVG.
-2. Ask the client to stage_sheet for one project and sheet. Only one pending drawing is allowed across local clients.
-3. Run Gadgets > CarveLink manually on the correct sheet. The experimental adapter reads numeric outlines once and returns. Check layer and dimensions. If interrupted, inspect partial results before retrying. Use cancel_pending to remove an unused entry.
-4. Repeat for each sheet. Fallback: import the numbered DXF files in inches into separate blank sheets.
+Projects live under Documents/CarveLink Projects. Open overview.html, parts.csv (outside blanks), operations.csv (feature depths and parent vector numbers), assembly.txt and the numbered SVG and DXF files. Case and back use separate projects. Use the project ID and one-based sheet and vector numbers. Never edit plan.json manually.
 
-There is no network listener or arbitrary Lua runner. Anyone with write access to the user queue could change the pending drawing. Inspect results. Only stage trusted files. See the validation section for tested operations.
+- **Design** with cabinet (butt joints), door_cabinet, drawer_cabinet, base_cabinet, upper_cabinet, pantry_cabinet, face_frame, panel_layout or draw. Base and upper defaults use 3/4 inch panels, 1/4 inch applied backs and 1/4 inch dado depth. Positive rabbet_depth recesses the back between side panels. With holes_per_row=0 shelves are fixed. Otherwise use 5 mm pins on 32 mm pitch and verify actual pin depth. Measure stock before choosing fit. Square or ease routed corners as needed.
+- **Edit a copy** with move_part, add_dados, add_rabbets, add_shelf_pins, hinge_cups, add_dogbones or optimize_nesting. Use the returned ID. The operation schedule governs subsequent edits. Check original assembly notes after changes. Dogbones modify square reentrant outline corners only. Rotation applies to the entire layout and is off by default.
+- **Review** with list_projects, sheet_parts, estimate_material, generate_cutlist, validate_geometry and preview_profile. The preview checks margins and outside-part spacing. It excludes holes and pockets from outside offsets. It does not simulate machine motion, tool reach, inside corner radii, clamps, tabs or workholding. The tool database reader tools reports native geometry codes when present.
+- **Transfer** to a disposable, empty single-sided job with lower-left XY datum, zero offset and correct stock. Run Gadgets > CarveLink with no pending request, then inspect_job and validate_job. Stage one sheet with stage_sheet. Run the gadget again within 10 minutes. Check queue_status and use cancel_pending for unused or expired operations. The gadget checks the live job before inserting geometry. Inspect partial results before retrying. The inch DXFs are also usable directly with VCarve.
+- **Native toolpaths are experimental.** Select only the intended vectors in VCarve. Run the idle gadget to record the selection before stage_profile, stage_pocket or stage_drilling. Run the gadget again and choose the matching tool. Check tool diameter, feeds, speeds, tip allowance, start depth, layer, units and simulation in VCarve. Blind operations only. No automatic through-cuts, G-code export or machine control.
 
-## Limits
+### Import and compatibility
 
-- import_drawing accepts Inbox files under the project root. Use straight closed DXF polylines in inches or simple SVG polygons and rectangles with a viewBox. SVG scales to supplied stock dimensions. No curve support.
-- tools reads up to 500 raw tool geometry rows from the default 12.5 database. Database codes are left unchanged.
-- preview_profile draws outside cutter centerlines only. It does not simulate material removal or detect collisions. No machine code or automatic machine operation.
-- Experimental native profile requests use stage_profile with side OUTSIDE, INSIDE or ON and depth_inches. Start with a disposable job, select the intended vectors, run CarveLink and choose an end mill in VCarve. Only partial depths are supported. Cancel outstanding requests with cancel_pending after an aborted operation. Verify the tool, units, stock, cut depths, feeds and workholding in VCarve. Never run unverified paths.
-- inspect_job reads a timestamped snapshot of sheet dimensions and toolpath names written during the last gadget invocation. It may be stale.
-- sheet_parts reports indexed bounding boxes. move_part creates a new layout without assembly notes. Keep the original notes. Offset previews assume independent outside contours.
+| Environment | Status |
+| --- | --- |
+| Windows, local stdio | Packaged MCP integration tested |
+| VCarve Pro 12.5 | Target host. New Lua adapter tested with simulated jobs only |
+| Aspire, other VCarve versions, hosted clients | Unverified |
+| Clean Windows install, post-processing and machining | Unverified |
 
-## Validation
+Use import_drawing for simple outside shapes under Documents/CarveLink Projects/Inbox. Accepts plain SVG polygons and rectangles with a same-aspect viewBox scaled to stock or closed straight 2D DXF polylines in inches. Flatten styles and visibility first. Generated multi-operation DXFs with circles are for direct VCarve use. Reopen the project ID to retain operation data. Legacy mixed drawings have no reliable operation labels. Regenerate these before staging. Old rectangular projects can still be opened. Keep new project copies separate from 0.2.
 
-The Windows MCP executable was exercised over stdio with all 15 tools. The three-drawer demo was imported via DXF and saved in VCarve Pro 12.511 on three 48 ? 96 sheets, with 7, 1 and 15 parts respectively.
-
-Live test on VCarve Pro 12.511 with the Windows package installed on a development machine
-
-- Installed CarveLink.vgadget through Gadgets > Install New Gadget. The installed Lua file matched the packaged source.
-- Staged the first cabinet sheet through the local MCP server. On a blank 48 ? 96 ? 0.75 inch sheet the gadget drew seven outlines spanning 45.75 ? 91.5 inches. The queue returned to Idle.
-- With those vectors selected, tested an OUTSIDE profile 0.125 inch deep using an existing quarter-inch end mill in the tool selector. The toolpath name appeared in inspect_job after the gadget ran. No machine code was exported or run. These settings were used only to test the software.
-- Verified the Codex configuration by starting the installed server with its registered command and arguments. All 15 tools were advertised.
-
-A fresh Windows installation, other VCarve releases, actual machining, and other profile modes remain unverified. Restart your MCP client after setup to load the newly registered server.
-
-## Build on Windows with Python 3.12
+### Build on Windows with Python 3.12
 
     python -m venv .venv
     .venv\Scripts\python.exe -m pip install -r requirements.txt
     .venv\Scripts\python.exe -m pytest -q
     .venv\Scripts\python.exe -m PyInstaller --noconfirm --onefile --name CarveLink --add-data "CarveLink.lua;." --collect-data mcp --copy-metadata mcp carvelink.py
-    .venv\Scripts\python.exe smoke.py
     .venv\Scripts\python.exe integration.py
     .venv\Scripts\python.exe package.py
 
-The smoke test starts the executable via stdio and writes a sample cabinet project. Review third-party notices and test setup on a clean machine before binary distribution. To uninstall, close clients, remove only the carvelink config entry, its gadget directory and the CarveLink folder under LocalAppData. Projects are separate.
+The integration suite exercises MCP requests in a disposable directory, including simulated job snapshots. See CONTRIBUTING.md for release checks.

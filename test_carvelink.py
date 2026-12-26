@@ -48,8 +48,9 @@ def test_lua_adapter(local):
     function ToolpathManager() return {GetHeadPosition=function() return nil end} end
     shapes={}
     function VectricJob()
-      return {Exists=true,InMM=false,XLength=48,YLength=96,MaterialBlock={Thickness=.75},
-        LayerManager={GetLayerWithName=function() return {AddObject=function(self,s) table.insert(shapes,s) end} end},
+      return {Name="New",MinX=0,MinY=0,IsSingleSided=true,IsWrappedModel=function() return false end,
+        Selection={GetHeadPosition=function() return nil end},Exists=true,InMM=false,XLength=48,YLength=96,MaterialBlock={Thickness=.75},
+        LayerManager={GetHeadPosition=function() return nil end,GetLayerWithName=function() return {AddObject=function(self,s) table.insert(shapes,s) end} end},
         Refresh2DView=function() end}
     end
     """)

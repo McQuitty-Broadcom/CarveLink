@@ -16,7 +16,7 @@ def archive(path,files):
             raise ValueError("Corrupt archive")
 
 archive(dist/"CarveLink.vgadget",[("CarveLink.lua","CarveLink/CarveLink.lua")])
-source=[".gitignore","README.md","LICENSE","requirements.txt","CarveLink.lua","carvelink.py",
+source=["upper-example.svg","checks.py","installer.py","shop.py","joinery.py","test_release.py","CHANGELOG.md","SECURITY.md","CONTRIBUTING.md",".gitignore","README.md","LICENSE","requirements.txt","CarveLink.lua","carvelink.py",
         "cabinetry.py","report.py","design.py","vectors.py","test_carvelink.py","test_cabinets.py",
         "integration.py","smoke.py","package.py"]
 archive(dist/"CarveLink-source.zip",[(name,"CarveLink/"+name) for name in source])
@@ -32,8 +32,8 @@ with notices.open("w",encoding="utf8") as out:
         for file in lib.files or []:
             if file.name.lower().startswith(("license","licence","copying","notice")) and ".dist-info" in str(file):
                 print(file.locate().read_text(errors="replace"),file=out)
-binary=dist/"CarveLink-0.2-Windows.zip"
-archive(binary,[(p,"CarveLink/"+p.name) for p in [dist/"CarveLink.exe",dist/"CarveLink.vgadget",Path("README.md"),Path("LICENSE"),notices]])
+binary=dist/"CarveLink-0.3-Windows.zip"
+archive(binary,[(p,"CarveLink/"+p.name) for p in [dist/"CarveLink.exe",dist/"CarveLink.vgadget",Path("README.md"),Path("upper-example.svg"),Path("CHANGELOG.md"),Path("SECURITY.md"),Path("CONTRIBUTING.md"),Path("LICENSE"),notices]])
 with (dist/"SHA256SUMS.txt").open("w") as f:
     for p in (dist/"CarveLink.exe",dist/"CarveLink.vgadget",dist/"CarveLink-source.zip",binary):
         print(hashlib.sha256(p.read_bytes()).hexdigest(),p.name,sep="  ",file=f)

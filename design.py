@@ -67,8 +67,16 @@ def nest(parts,w,h,g):
     return min(options,key=lambda pages:(len(pages),sum(max(pts[2][1] for _,pts in page) for page in pages)))
 
 
-def save(root,pages,w,h,t,notes=""):
+def save(root,pages,w,h,t,notes="",operations=None,diameter=None):
+    from checks import check,defaults,OUT
     positive(w,h,t)
+    if operations is None: operations=[defaults(page) for page in pages]
+    if len(operations)!=len(pages): raise ValueError("Missing sheet operations")
+    for page,meta in zip(pages,operations):
+        for name,points in page:
+            if not name.isascii() or not name.isalnum() or len(name)>32:
+                raise ValueError("Use short alphanumeric part names")
+        check(page,meta,w,h,t,diameter)
     key=uuid.uuid4().hex[:16]
     folder=root/key
     folder.mkdir(parents=True)
@@ -78,23 +86,37 @@ def save(root,pages,w,h,t,notes=""):
         for i,page in enumerate(pages,1):
             svg=[f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}in" height="{h}in" viewBox="0 0 {w} {h}">']
             dxf="0 SECTION 2 HEADER 9 $ACADVER 1 AC1009 0 ENDSEC 0 SECTION 2 ENTITIES "
-            for name,points in page:
+            for (name,points),m in zip(page,operations[i-1]):
+                op=m["op"]
                 xs,ys=zip(*points)
                 if not name.isascii() or not name.isalnum() or len(name)>32:
                     raise ValueError("Use short alphanumeric part names")
                 if not 3<=len(points)<=9999 or any(not(0<=x<=w and 0<=y<=h) for x,y in points):
                     raise ValueError("Check polygon size and stock bounds")
-                out.writerow([i,name,min(xs),min(ys),max(xs)-min(xs),max(ys)-min(ys)])
+                if op==OUT: out.writerow([i,name,min(xs),min(ys),max(xs)-min(xs),max(ys)-min(ys)])
                 coords=" ".join(f"{x},{h-y}" for x,y in points)
-                svg.append(f'<polygon points="{coords}" fill="none" stroke="black" stroke-width="0.02"/>')
-                dxf+=f"0 POLYLINE 8 {name} 66 1 70 1 10 0 20 0 30 0 "
+                color="black" if op==OUT else "#007d89"
+                svg.append(f'<polygon points="{coords}" fill="none" stroke="{color}" stroke-width="0.02"/>')
+                if op in ("SHELF_PIN_5MM","HINGE_35MM","DOGBONE"):
+                    x,y=(min(xs)+max(xs))/2,(min(ys)+max(ys))/2
+                    r=(max(xs)-min(xs))/2
+                    dxf+=f"0 CIRCLE 8 {op} 10 {x} 20 {y} 30 0 40 {r} "
+                    continue
+                dxf+=f"0 POLYLINE 8 {op} 66 1 70 1 10 0 20 0 30 0 "
                 for x,y in points:
-                    dxf+=f"0 VERTEX 8 {name} 10 {x} 20 {y} 30 0 "
-                dxf+=f"0 SEQEND 8 {name} "
+                    dxf+=f"0 VERTEX 8 {op} 10 {x} 20 {y} 30 0 "
+                dxf+=f"0 SEQEND 8 {op} "
             (folder/f"{i}.svg").write_text("\n".join(svg+["</svg>"]))
             (folder/f"{i}.dxf").write_text((dxf+"0 ENDSEC 0 EOF ").replace(" ","\n"))
-    (folder/"plan.json").write_text(json.dumps([w,h,t,pages]))
+    (folder/"plan.json").write_text(json.dumps([w,h,t,pages,operations,notes,diameter]))
     (folder/"assembly.txt").write_text(f"Stock {w} x {h} x {t} inches. Check actual thickness and cutter clearance.\n"+notes)
+    with (folder/"operations.csv").open("w",newline="",encoding="utf-8") as f:
+        out=csv.writer(f)
+        out.writerow(["sheet","vector","name","operation","parent","depth_in","center_x","center_y"])
+        for i,(page,meta) in enumerate(zip(pages,operations),1):
+            for j,((name,p),m) in enumerate(zip(page,meta),1):
+                x,y=zip(*p)
+                out.writerow([i,j,name,m["op"],m.get("parent",""),m.get("depth",""),(min(x)+max(x))/2,(min(y)+max(y))/2])
     from report import write_overview
-    write_overview(folder,pages,w,h,t,notes)
+    write_overview(folder,pages,w,h,t,notes,operations)
     return dict(overview=str(folder/"overview.html"),project=key,sheets=len(pages),directory=str(folder))

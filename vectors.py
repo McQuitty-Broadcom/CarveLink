@@ -9,8 +9,13 @@ def read(path,w,h):
     if path.suffix.lower()==".svg":
         root=ET.parse(path).getroot()
         a,b,c,d=map(float,root.attrib["viewBox"].replace(","," ").split())
+        if not c>0 or not d>0: raise ValueError("Invalid SVG viewBox")
+        if abs(c*h-d*w)>1e-6*max(c*h,d*w): raise ValueError("SVG and stock aspect ratios differ")
         for el in root.iter():
             tag=el.tag.split("}")[-1]
+            if el is not root and tag=="svg": raise ValueError("Flatten nested viewports")
+            if set(el.attrib).intersection({"display","visibility","style","class","opacity","clip-path","mask","filter"}):
+                raise ValueError("Flatten SVG visibility and styling first")
             if "transform" in el.attrib: raise ValueError("Flatten transforms first")
             if tag in ("svg","g","title","desc"): continue
             if tag=="polygon":
@@ -19,12 +24,17 @@ def read(path,w,h):
                 pts=list(zip(coords[::2],coords[1::2]))
             elif tag=="rect" and not {"rx","ry"}.intersection(el.attrib):
                 x,y,u,v=[float(el.get(k,0)) for k in ("x","y","width","height")]
+                if not u>0 or not v>0: raise ValueError("Invalid rectangle")
                 pts=[(x,y),(x+u,y),(x+u,y+v),(x,y+v)]
             else: raise ValueError("Only plain polygons and rectangles supported")
             result.append([((x-a)*w/c,h-(y-b)*h/d) for x,y in pts])
     elif path.suffix.lower()==".dxf":
         lines=path.read_text(encoding="latin1").splitlines()
+        if len(lines)%2: raise ValueError("Truncated DXF")
         pairs=[(int(k),v.strip()) for k,v in zip(lines[::2],lines[1::2])]
+        if (9,"$INSUNITS") in pairs and pairs[pairs.index((9,"$INSUNITS"))+1]!=(70,"1"):
+            raise ValueError("Export DXF in inches")
+        if pairs[-1:]!=[(0,"EOF")]: raise ValueError("Missing DXF EOF")
         idx=pairs.index((2,"ENTITIES"))+1
         current=None
         while idx<len(pairs):
@@ -37,6 +47,11 @@ def read(path,w,h):
                 fields.append(pairs[idx])
                 idx+=1
             f=dict(fields)
+            if any(k in (30,38,39,210,220) and float(v)!=0 or k==230 and float(v)!=1 for k,v in fields):
+                raise ValueError("Expected XY plane")
+            if kind=="POLYLINE" and int(f.get(70,0)) & 126: raise ValueError("Only 2D polylines")
+            if kind=="LWPOLYLINE" and int(f.get(90,-1))!=sum(k==10 for k,v in fields):
+                raise ValueError("Invalid vertex count")
             if any(k==42 and float(v)!=0 for k,v in fields): raise ValueError("Curves unsupported")
             if kind in ("POLYLINE","LWPOLYLINE") and int(f.get(70,0)) & 1 and current is None:
                 if kind=="POLYLINE": current=[]

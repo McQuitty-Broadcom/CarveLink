@@ -48,8 +48,36 @@ async def verify():
                 await call("stage_sheet",project=key,sheet=1)
                 assert key in await call("queue_status")
                 await call("cancel_pending")
-                await call("stage_profile",side="outside",depth_inches=.125)
-                await call("cancel_pending")
+                await call("diagnostics")
+                await call("list_projects")
+                basejob=await call("base_cabinet")
+                await call("pantry_cabinet")
+                await call("face_frame",width=24,height=30)
+                side=basejob["case"]["project"]
+                first=await call("sheet_parts",project=side,sheet=1)
+                idx=next(p["index"] for p in first["parts"] if p["name"] in ("Left","Right"))
+                await call("add_dogbones",project=side,sheet=1,index=idx)
+                upper=await call("upper_cabinet")
+                u=upper["case"]["project"]
+                val=await call("validate_geometry",project=u,sheet=1)
+                assert val["operations"]["SHELF_PIN_5MM"]==76
+                await call("optimize_nesting",project=u)
+                await call("generate_cutlist",project=u)
+                await call("estimate_material",project=u,price_per_sheet=45)
+                panel=await call("panel_layout",parts=[dict(name="Side",width=12,height=32)])
+                ref=dict(project=panel["project"],sheet=1,index=1)
+                await call("add_shelf_pins",**ref)
+                await call("add_dados",offsets=[1,28],**ref)
+                await call("add_rabbets",edge="right",**ref)
+                await call("hinge_cups",edge="left",heights_mm=[80,700],**ref)
+                snapshot=Path(root)/"CarveLink"/"job-v3.txt"
+                snapshot.write_text("48 96 0.75\nV3 1 1 0 111\n")
+                await call("validate_job",project=u,sheet=1)
+                snapshot.write_text("48 96 0.75\nV3 1 0 1 222\n")
+                for name,args in [("stage_profile",dict(side="outside",depth_inches=.125)),
+                                  ("stage_pocket",dict(depth_inches=.25)),("stage_drilling",{})]:
+                    await call(name,**args)
+                    await call("cancel_pending")
                 assert names==called,names-called
                 print("Verified",len(names),"MCP tools")
 if __name__=="__main__": asyncio.run(verify())
