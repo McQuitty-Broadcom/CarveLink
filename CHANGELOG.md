@@ -1,5 +1,10 @@
 # Changes
 
+## 0.8.0-alpha
+- Add design_cutting_board, design_vectors, drawing_recipe, edit_vectors and import_artwork. Export smooth SVG and layered DXF geometry separately from toolpath planning.
+- Add a parametric pear outline and adjustable shoulder-crossing groove, transforms, fillets, offsets, boolean operations, lettering and six editable examples.
+- Validate curve extents, closed loops, import units and revision boundaries. Keep the existing 0.6.0 V4 gadget.
+
 ## 0.7.1-alpha
 - Find the public gadget and tool database when clients omit Windows environment variables. Verify installed files and report gadget status.
 - Recover inventory locks on process exit and handle damaged update settings and queue diagnostics.

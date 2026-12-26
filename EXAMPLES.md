@@ -1,4 +1,4 @@
-# CarveLink 0.7.1 worked examples
+# CarveLink 0.8.0 worked examples
 
 Start with the [upper cabinet](#upper-cabinet) to check a new installation. Start with the [base cabinet](#base-cabinet) if you want to see how actual plywood thickness affects a joint. Both examples save files locally. Only the [VCarve walkthrough](#vcarve-walkthrough) queues work for the gadget.
 
@@ -8,11 +8,11 @@ The quoted prompts are ready to paste into a connected MCP client. JSON blocks s
 
 ## Setup check
 
-1. Download the Windows ZIP and `SHA256SUMS.txt` from the [same release](https://github.com/McQuitty-Broadcom/CarveLink/releases/tag/v0.7.1-alpha). In File Explorer, open the download folder and choose **Open in Terminal**. Run these commands in PowerShell.
+1. Download the Windows ZIP and `SHA256SUMS.txt` from the [same release](https://github.com/McQuitty-Broadcom/CarveLink/releases/tag/v0.8.0-alpha). In File Explorer, open the download folder and choose **Open in Terminal**. Run these commands in PowerShell.
 
    ```powershell
-   Get-FileHash .\CarveLink-0.7.1-Windows.zip -Algorithm SHA256 | Select-Object -ExpandProperty Hash
-   Select-String -Path .\SHA256SUMS.txt -SimpleMatch "CarveLink-0.7.1-Windows.zip"
+   Get-FileHash .\CarveLink-0.8.0-Windows.zip -Algorithm SHA256 | Select-Object -ExpandProperty Hash
+   Select-String -Path .\SHA256SUMS.txt -SimpleMatch "CarveLink-0.8.0-Windows.zip"
    ```
 
 2. Compare all 64 hash characters, ignoring letter case. Stop if they differ. Extract the archive and follow [Install or upgrade](README.md#install-or-upgrade). The executable is unsigned. Running it without arguments starts setup. The MCP client launches it with `--stdio` for normal use.
@@ -25,8 +25,8 @@ For the standard Codex installation, look for these fields.
 
 ```json
 {
-  "version": "0.7.1-alpha",
-  "installed_version": "0.7.1-alpha",
+  "version": "0.8.0-alpha",
+  "installed_version": "0.8.0-alpha",
   "installed": true,
   "matching_gadget": true,
   "codex_config": true,
@@ -255,7 +255,11 @@ The estimate covers new sheet purchases, priced hardware and entered labor. Exis
 
 ## Review exported edits
 
-Export closed outside vectors in original part order from VCarve into Documents/CarveLink Projects/Inbox as edit.dxf. Keep the job origin and use inches. Request sync_project with project, sheet and filename edit.dxf. Check the returned part names, indices and before/after bounds against the drawing. Repeat with review_id only after checking. A revision has its own project ID and revision.json. No changes are applied to the original.
+Export closed outside vectors in original part order from VCarve into Documents/CarveLink Projects/Inbox as edit.dxf. Keep the job origin and export with declared inch units. For SVG, export the full stock at actual size. Request sync_project with project, sheet and filename edit.dxf. Check the returned part names, indices and before/after bounds against the drawing. Repeat with review_id only after checking. A revision has its own project ID and revision.json. No changes are applied to the original.
+
+## Curved artwork
+
+See the [artwork guide](ARTWORK.md) for the pear board, charcuterie board, tray, sign, box and Adirondack back slats. Use the new artwork tools for curves.
 
 ## Organic outlines
 
@@ -265,7 +269,7 @@ Save [leaf-example.svg](leaf-example.svg) in Documents/CarveLink Projects/Inbox.
 
 Expect one outside profile named Shape0. The outline measures 14 by about 7.463 inches. Its left edge is 2 inches from the left side of the blank. The SVG contains a single 128-point polygon. The green fill is for display.
 
-For a new shape, ask for a closed outline with the draw tool. Use ordered XY points in inches, a lower-left origin, no self-intersections and enough room for the cutter. For artwork from another editor, flatten curves into short segments before export. Supply plain polygons in an SVG with the same aspect ratio as the stock, or closed straight 2D DXF polylines in inches. Inspect the profile at full size. CarveLink does not generate 3D reliefs or preserve native curves.
+For a new shape, ask for a closed outline with the draw tool. Use ordered XY points in inches, a lower-left origin, no self-intersections and enough room for the cutter. For artwork from another editor, flatten curves into short segments before export. Supply plain polygons in an SVG with the same aspect ratio as the stock, or closed straight 2D DXF polylines in inches. Inspect the profile at full size. This draw and import_drawing workflow accepts straight segments. Use import_artwork for Béziers.
 
 ## Cabinet recipes
 

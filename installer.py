@@ -123,7 +123,7 @@ def setup(home):
         ui.showinfo("CarveLink","Maintenance complete. Check client configuration and restart VCarve.")
         return
     mode="Upgrade or repair" if exe.exists() else "Install"
-    if not ui.askyesno("CarveLink 0.7.1 alpha",f"{mode} for this user? Close running MCP clients first.\n{home}\nThe new server needs the matching 0.6.0 gadget."): return
+    if not ui.askyesno("CarveLink 0.8.0 alpha",f"{mode} for this user? Close running MCP clients first.\n{home}\nThe new server needs the matching 0.6.0 gadget."): return
     buf=io.BytesIO()
     with zipfile.ZipFile(buf,"w",zipfile.ZIP_DEFLATED) as z:
         z.writestr("CarveLink/CarveLink.lua",src)

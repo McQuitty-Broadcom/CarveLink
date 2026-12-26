@@ -1,8 +1,8 @@
-# CarveLink 0.7.1 alpha
+# CarveLink 0.8.0 alpha
 
-Local MCP server and Lua gadget for VCarve Pro 12.5 on Windows. Design cabinets in inches, inspect numbered sheets and send one drawing at a time to VCarve. Independent project by Thomas McQuitty (@chipset), MIT licensed. Vectric software and tool databases are not distributed.
+Local MCP server and Lua gadget for VCarve Pro 12.5 on Windows. Design cabinets and editable 2D artwork in inches, inspect numbered sheets and send one drawing at a time to VCarve. Independent project by Thomas McQuitty (@chipset), MIT licensed. Vectric software and tool databases are not distributed.
 
-[Download 0.7.1 for Windows](https://github.com/McQuitty-Broadcom/CarveLink/releases/download/v0.7.1-alpha/CarveLink-0.7.1-Windows.zip) | [Checksums and release notes](https://github.com/McQuitty-Broadcom/CarveLink/releases/tag/v0.7.1-alpha) | [Worked examples](EXAMPLES.md) | [Changes](CHANGELOG.md) | [Safety and reporting](SECURITY.md)
+[Download 0.8.0 for Windows](https://github.com/McQuitty-Broadcom/CarveLink/releases/download/v0.8.0-alpha/CarveLink-0.8.0-Windows.zip) | [Checksums and release notes](https://github.com/McQuitty-Broadcom/CarveLink/releases/tag/v0.8.0-alpha) | [Worked examples](EXAMPLES.md) | [Changes](CHANGELOG.md) | [Safety and reporting](SECURITY.md)
 
 ### Example output
 
@@ -12,7 +12,13 @@ Try the [interactive assembly](kitchen-example.html) from the [kitchen example](
 
 ### Organic outlines
 
-CarveLink also draws closed 2D shapes. Try the [leaf example](EXAMPLES.md#organic-outlines) on an 18 by 10 inch blank. It uses 128 short straight segments. Flatten curves before importing. Native splines and sculpted 3D reliefs are outside this workflow.
+Use **design_cutting_board** to make a pear with a hanging hole and a two-wall juice groove. The example below is the actual SVG output. The [artwork guide](ARTWORK.md) includes six editable designs and the import rules.
+
+<img src="pear-example.svg" width="210" alt="Pear cutting board with a hanging hole and two smooth groove walls"> <img src="charcuterie-example.svg" width="160" alt="Paddle board with round handle"> <img src="sign-example.svg" width="320" alt="ORCHARD in outlined serif letters">
+
+**design_vectors** supports Béziers, splines, circles, arcs, lettering outlines and shape edits. **import_artwork** reads supported SVG and DXF curves. Read the parameters with **drawing_recipe** and create revisions with **edit_vectors**. Import the resulting SVG directly in VCarve to preserve smooth paths. Depth is a design note. These drawings have no automatic toolpaths.
+
+For the straight-sided gadget workflow try the [leaf example](EXAMPLES.md#organic-outlines) on an 18 by 10 inch blank. It uses 128 short straight segments. Use draw or import_drawing for flattened contours. CarveLink does not sculpt 3D reliefs.
 
 <img src="leaf-example.svg" width="320" alt="An asymmetric green leaf with a rounded base and tapered tip">
 
@@ -43,7 +49,7 @@ For the HTML examples on GitHub, choose **Download raw file** and open the saved
 1. Finish or cancel pending operations with the current server, then close MCP clients. Keep the old ZIP if you might revert. Back up custom gadgets. [Check the ZIP and client settings](EXAMPLES.md#setup-check).
 2. Extract the ZIP. Run the unsigned CarveLink.exe with no arguments from the extracted folder. Verify the archive against SHA256SUMS.txt first. The setup offers to install the server in %LOCALAPPDATA%\CarveLink, the public VCarve Pro 12.5 gadget and a missing entry in an existing Codex config.
 3. If necessary choose **Gadgets > Install New Gadget** and select CarveLink.vgadget. Check the client against client.json or codex.toml in the installation folder. Portable clients can launch the absolute path to CarveLink.exe with the argument --stdio. A local stdio client is required.
-4. Restart VCarve and the MCP client. Ask for diagnostics and verify matching_gadget. 0.7.1 uses separate queue and inspection files. The 0.7.1 server uses the unchanged 0.6.0 gadget. Verify the match before staging. For portable use create %LOCALAPPDATA%\CarveLink before the first inspection.
+4. Restart VCarve and the MCP client. Ask for diagnostics and verify matching_gadget. 0.8.0 uses separate queue and inspection files. The 0.8.0 server uses the unchanged 0.6.0 gadget. Verify the match before staging. For portable use create %LOCALAPPDATA%\CarveLink before the first inspection.
 5. Run the extracted executable with --rollback to restore files saved during an upgrade made with this installer. Rollback stops if a tracked file has changed. For older backups reinstall the previous ZIP. Use the extracted executable --uninstall to remove installed binaries and matching configuration. Close clients first. Projects, backups, custom entries and modified gadgets may remain. Inspect the client configuration afterward.
 
 ### Bring back VCarve edits
@@ -84,7 +90,7 @@ Projects live under Documents/CarveLink Projects. Open overview.html, parts.csv 
 - **Transfer** to a disposable, empty single-sided job with lower-left XY datum, zero offset and correct stock. Run Gadgets > CarveLink with no pending request, then inspect_job and validate_job. Stage one sheet with stage_sheet. Run the gadget again within 10 minutes. Check queue_status and use cancel_pending for unused or expired operations. The gadget checks the live job before inserting geometry. Inspect partial results before retrying. The inch DXFs are also usable directly with VCarve.
 - **Native toolpaths are experimental.** Run the idle gadget when switching jobs. tracked_imports lists known imports. support_report lists recent errors. Enable optional daily GitHub checks on diagnostics with check_updates(automatic=true). Select only the intended imported vectors in VCarve. Run the idle gadget to record the selection before stage_profile, stage_pocket or stage_drilling. Run the gadget again and choose the matching tool. Use the designed depth for each feature and the project cutter for profiles and pockets. Only OUTSIDE blind profiles are supported. Check tool diameter, feeds, speeds, tip allowance, start depth, layer, units and simulation in VCarve. Blind operations only. No automatic through-cuts, G-code export or machine control.
 
-### Reviewed toolpath batches in 0.7.1
+### Reviewed toolpath batches in 0.8.0
 
 1. Generate a cabinet. Call plan_toolpaths with the case project ID and sheet number. Open the returned local HTML review. For the default upper, expect 76 drill markers and four dado pockets. Outside profiles are excluded unless you supply profile_depth_inches. A profile is a blind pass only. The preview shows geometry and order. It does not simulate tool motion.
 2. Use the transfer workflow above. Run the gadget to import the sheet into a disposable blank VCarve job. The gadget refreshes its inspection after each successful operation. Use wait_for_job with the previous modified value to wait for a newer snapshot for up to 30 seconds. The host still requires a manual gadget launch.
@@ -102,7 +108,7 @@ Run execution_history for archived requests. Before a request starts, a failed c
 | Environment | Status |
 | --- | --- |
 | Windows, local stdio | Packaged MCP integration tested |
-| VCarve Pro 12.5 | 12.511 live inch job verified with a 48 x 96 x 0.75 test sheet, 86 vectors and three native toolpaths in 3D preview. Live metric import measured 30 x 78 mm and undo restored a blank job. |
+| VCarve Pro 12.5 | 12.511 live inch job verified with a 48 x 96 x 0.75 test sheet, 86 vectors and three native toolpaths in 3D preview. Live metric import measured 30 x 78 mm and undo restored a blank job. The 0.8 pear imported as four vectors at 279.4 x 406.4 mm. |
 | Aspire, other VCarve versions, hosted clients | Unverified |
 | Clean Windows install, post-processing and machining | Unverified |
 
@@ -115,6 +121,7 @@ Use import_drawing for simple outside shapes under Documents/CarveLink Projects/
     .venv\Scripts\python.exe -m pytest -q
     .venv\Scripts\python.exe -m PyInstaller --noconfirm --onefile --name CarveLink --add-data "CarveLink.lua;." --collect-data mcp --copy-metadata mcp carvelink.py
     .venv\Scripts\python.exe integration.py
+    .venv\Scripts\python.exe install_check.py dist/CarveLink.exe
     .venv\Scripts\python.exe package.py
 
 The integration suite exercises MCP requests in a disposable directory, including simulated job snapshots. See CONTRIBUTING.md for release checks.

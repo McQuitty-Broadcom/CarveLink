@@ -233,6 +233,8 @@ bridge.register(sys.modules[__name__])
 planner.register(sys.modules[__name__])
 import shop
 shop.register(sys.modules[__name__])
+import artwork
+artwork.register(sys.modules[__name__])
 
 if __name__=="__main__":
     if getattr(sys,"frozen",False) and (len(sys.argv)==1 or sys.argv[1] in ("--uninstall","--rollback")):

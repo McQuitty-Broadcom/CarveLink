@@ -132,6 +132,17 @@ async def verify():
                 assert check["clearance_warnings"]
                 planned=await call("plan_kitchen",placements=positions)
                 assert planned["clearance_warnings"]==check["clearance_warnings"]
+                board=await call("design_cutting_board")
+                assert board["contours"]==4 and board["open_contours"]==0
+                rev=await call("edit_vectors",drawing_id=board["drawing_id"],changes={"groove_width":.25})
+                assert (await call("drawing_recipe",drawing_id=rev["drawing_id"]))["groove_width"]==.25
+                for ext in ("svg","dxf"):
+                    (inbox/("board."+ext)).write_bytes(Path(board[ext]).read_bytes())
+                    art=await call("import_artwork",filename="board."+ext,width=12,height=18)
+                    assert art["contours"]==4
+                await call("design_vectors",width=12,height=6,shapes=[
+                    dict(id="Note",kind="text",x=1,y=2,height=1,text="Maple"),
+                    dict(id="Curve",kind="path",d="M1 2 Q3 4 5 2 A1 1 0 0 1 7 2")])
                 assert names==called,names-called
                 print("Verified",len(names),"MCP tools")
 if __name__=="__main__": asyncio.run(verify())

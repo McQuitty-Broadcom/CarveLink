@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="24in" height="18in" viewBox="0 0 24 18">
+<path id="Bottom-1" d="M1 17 L11 17 L11 11 L1 11 L1 17 Z" fill="none" stroke="#15465b" stroke-width="0.015"/>
+<path id="Lid-1" d="M12 17 L22 17 L22 11 L12 11 L12 17 Z" fill="none" stroke="#15465b" stroke-width="0.015"/>
+<path id="Front-1" d="M1 10 L11 10 L11 6 L1 6 L1 10 Z" fill="none" stroke="#15465b" stroke-width="0.015"/>
+<path id="Back-1" d="M12 10 L22 10 L22 6 L12 6 L12 10 Z" fill="none" stroke="#15465b" stroke-width="0.015"/>
+<path id="Left-1" d="M1 5 L5.5 5 L5.5 1 L1 1 L1 5 Z" fill="none" stroke="#15465b" stroke-width="0.015"/>
+<path id="Right-1" d="M7 5 L11.5 5 L11.5 1 L7 1 L7 5 Z" fill="none" stroke="#15465b" stroke-width="0.015"/>
+</svg>

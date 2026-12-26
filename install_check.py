@@ -1,6 +1,6 @@
 """Windows lifecycle check with real exe payloads in a disposable profile.
 
-python install_check.py dist/0.7.1/CarveLink.exe [dist/0.7.1/CarveLink.exe]
+python install_check.py dist/0.8.0/CarveLink.exe [dist/0.7.1/CarveLink.exe]
 """
 import asyncio
 import json

@@ -21,6 +21,7 @@ jobs:
       - run: python -m pytest -q
       - run: python -m PyInstaller --noconfirm --onefile --name CarveLink --add-data "CarveLink.lua;." --collect-data mcp --copy-metadata mcp carvelink.py
       - run: python integration.py
+      - run: python install_check.py dist/CarveLink.exe
       - run: python package.py
       - uses: actions/upload-artifact@v4
         with:
