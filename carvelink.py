@@ -186,7 +186,7 @@ def stage_profile(side:str,depth_inches:float)->str:
 
 def queue_cut(kind,mode,depth,diameter=0):
     job=inspect_job()
-    if not job.get("datum_ok") or not job.get("selected") or not 0<=time.time()-job["modified"]<=600:
+    if not job.get("datum_ok") or not job.get("selected") or not -2<=time.time()-job["modified"]<=600:
         raise ValueError("Select vectors and inspect with CarveLink 0.3 on an idle queue first")
     if not .0001<=depth<job["thickness"] or round(depth,6)>=job["thickness"]:
         raise ValueError("Choose a blind depth below measured thickness")

@@ -152,3 +152,14 @@ def test_all_jobs():
         for i in range(1,new["sheets"]+1):
             c.preview_profile(new["project"],i)
         assert call("generate_cutlist",project=new["project"])["parts"]==call("generate_cutlist",project=case["project"])["parts"]
+
+def test_snapshot_clock_skew(monkeypatch):
+    import time
+    stamp=time.time()
+    monkeypatch.setattr(c,"inspect_job",lambda:dict(datum_ok=True,selected=1,modified=stamp,thickness=.75,signature="111"))
+    monkeypatch.setattr(time,"time",lambda:stamp-.01)
+    c.stage_profile("outside",.125)
+    c.cancel_pending()
+    for skew in (-10,601):
+        monkeypatch.setattr(time,"time",lambda:stamp+skew)
+        with pytest.raises(ValueError): c.stage_profile("outside",.125)

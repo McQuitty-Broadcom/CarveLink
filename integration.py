@@ -10,6 +10,7 @@ async def verify():
         env=dict(os.environ)
         env["LOCALAPPDATA"]=root
         env["USERPROFILE"]=root
+        env["PROGRAMDATA"]=root
         params=StdioServerParameters(command=str(exe),args=["--stdio"],env=env)
         async with stdio_client(params) as streams:
             async with ClientSession(*streams) as session:
@@ -18,10 +19,13 @@ async def verify():
                 called=set()
                 async def call(name,**args):
                     res=await session.call_tool(name,args)
-                    assert not res.isError,res.content[0].text
+                    assert not res.isError,str(res.content)
                     called.add(name)
-                    text=res.content[0].text
                     print("OK",name)
+                    if not res.content:
+                        assert name=="tools",name
+                        return []
+                    text=res.content[0].text
                     try: return json.loads(text)
                     except ValueError: return text
                 assert await call("queue_status")=="Idle"

@@ -43,7 +43,7 @@ def register(c):
         result=validate_geometry(project,sheet,cutter)
         w,h,t,_,_=c.plan(project,sheet)
         job=c.inspect_job()
-        if time.time()-job.get("modified",0)>600 or not job.get("blank") or not job.get("datum_ok"):
+        if not -2<=time.time()-job.get("modified",0)<=600 or not job.get("blank") or not job.get("datum_ok"):
             raise ValueError("Inspect a blank lower-left job with the new gadget first")
         if any(abs(job[k]-v)>.0001 for k,v in zip(("width","height","thickness"),(w,h,t))):
             raise ValueError("Sheet mismatch")
