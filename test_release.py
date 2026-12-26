@@ -3,7 +3,8 @@ from pathlib import Path
 import pytest
 import ezdxf
 import carvelink as c
-from test_cabinets import make_host
+from test_bridge import host, load_job, select
+import bridge
 
 @pytest.fixture(autouse=True)
 def local(tmp_path,monkeypatch):
@@ -37,7 +38,8 @@ def test_hidden(attr):
     (inbox/"a.svg").write_text(f'<svg viewBox="0 0 10 10"><g {attr}><rect x="1" y="2" width="4" height="3"/></g></svg>')
     with pytest.raises(ValueError): c.import_drawing("a.svg",10,10,.75)
 
-def test_upper():
+def test_upper(host):
+    host.main("")
     case=call("upper_cabinet")["case"]
     key=case["project"]
     assert case["sheets"]==1
@@ -56,7 +58,7 @@ def test_upper():
         delta=.01 if a.get("parent")==side or a["index"]==side else 0
         assert b["x"]==pytest.approx(a["x"]+delta)
     c.stage_sheet(key,1)
-    assert (c.home/"pending-v3.txt").read_text().count("SHELF_PIN_5MM")==76
+    assert (c.home/bridge.PENDING).read_text().count("SHELF_PIN_5MM")==76
 
 @pytest.mark.parametrize("name",["base_cabinet","upper_cabinet"])
 def test_joinery(name):
@@ -67,45 +69,21 @@ def test_joinery(name):
     assert sum(x.get("DADO",0) for x in counts)==4
     assert c.sheet_parts(res["back"]["project"],1)["thickness"]==.25
 
-def test_expired():
-    g=make_host()
-    g.main("")
-    c.stage_profile("on",.1)
-    f=c.home/"pending-v3.txt"
+def test_expired(host):
+    load_job(host)
+    select(host,"PROFILE_OUTSIDE")
+    c.stage_profile("outside",.1)
+    f=c.home/bridge.PENDING
     f.write_text("1 "+f.read_text().split(" ",1)[1])
     assert "Expired" in c.queue_status()
-    assert not g.main("") and g.used is None
+    assert not host.main("") and host.used is None
 
-@pytest.mark.parametrize("change",["objid","minx","layername"])
-def test_changed(change):
-    g=make_host()
-    g.main("")
-    c.stage_profile("outside",.1)
-    g[change]=1 if change=="minx" else "DADO"
-    assert not g.main("") and g.used is None
-
-@pytest.mark.parametrize("op",["DRILL","POCKET"])
-def test_native(op):
-    g=make_host()
-    if op=="DRILL":
-        g.tooltype=2
-        g.dia=5
-        g.layername="SHELF_PIN_5MM"
-        g.main("")
-        c.stage_drilling()
-    else:
-        g.layername="DADO"
-        g.main("")
-        c.stage_pocket(.25)
-    assert g.main(""),g.last
-    assert g.used.CutDepth==pytest.approx(10 if op=="DRILL" else 6.35)
-    assert c.queue_status()=="Idle"
-
-def test_nonempty():
+def test_nonempty(host):
+    host.main("")
     key=c.cabinet(24,30,12)["project"]
     c.stage_sheet(key,1)
-    g=make_host()
-    assert not g.main("") and "blank" in g.last
+    host.VectricJob().LayerManager.GetLayerWithName(None,"Extra").IsEmpty=False
+    assert not host.main("") and "blank" in host.last
     assert key in c.queue_status()
 
 def test_install_config(local):
@@ -156,7 +134,7 @@ def test_all_jobs():
 def test_snapshot_clock_skew(monkeypatch):
     import time
     stamp=time.time()
-    monkeypatch.setattr(c,"inspect_job",lambda:dict(datum_ok=True,selected=1,modified=stamp,thickness=.75,signature="111"))
+    monkeypatch.setattr(c,"inspect_job",lambda:dict(datum_ok=True,selected=1,modified=stamp,thickness=.75,signature="111",sheet_key="example",selection=[dict(layer="PROFILE_OUTSIDE",diameter=.25)]))
     monkeypatch.setattr(time,"time",lambda:stamp-.01)
     c.stage_profile("outside",.125)
     c.cancel_pending()

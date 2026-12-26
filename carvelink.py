@@ -1,3 +1,8 @@
+import production
+import studio
+import maintenance
+import planner
+import bridge
 import time, uuid, os, re, sqlite3, sys, json, shutil, tempfile
 from pathlib import Path
 from mcp.server.fastmcp import FastMCP
@@ -63,40 +68,29 @@ def move_part(project:str,sheet:int,index:int,dx:float,dy:float)->dict:
 
 @app.tool()
 def stage_sheet(project:str,sheet:int,cutter_diameter:float|None=None)->str:
-    """Queue a validated sheet for 10 minutes. Requires matching 0.3 gadget and empty lower-left job."""
-    from checks import check
-    w,h,t,pages,i,ops,_,d=details(project,sheet)
-    check(pages[i],ops[i],w,h,t,cutter_diameter if cutter_diameter is not None else (d or .25))
-    rows=[f"{project}S{sheet} {w:.6f} {h:.6f} {t:.6f} {len(pages[i])}"]
-    for (_,pts),m in zip(pages[i],ops[i]):
-        if pts[0]==pts[-1]: pts=pts[:-1]
-        rows.append(m["op"]+" "+" ".join(f"{x:.6f},{y:.6f}" for x,y in pts+[pts[0]]))
-    queue_text("\n".join(rows))
-    return f"Preview {projects/project}/overview.html. Run CarveLink 0.3 on a blank {w} x {h} x {t} inch sheet within 10 minutes."
+    """Queue a design for the recently inspected matching blank VCarve job."""
+    return bridge.stage_sheet(sys.modules[__name__],project,sheet,cutter_diameter)
 
 @app.tool()
 def queue_status()->str:
     """Read the pending sheet identifier and stock dimensions."""
-    p=home/"pending-v3.txt"
-    if not p.exists(): return "Idle"
-    header=p.read_text().splitlines()[0]
-    return ("Expired - cancel_pending: " if time.time()>int(header.split()[0]) else "")+header.split(" ",2)[2]
+    return bridge.status(home)
 
 @app.tool()
 def cancel_pending()->str:
     """Discard the unapplied queue entry. Keeps all project files."""
-    (home/"pending-v3.txt").unlink(missing_ok=True)
-    return "Idle"
+    if (home/bridge.PENDING).exists(): bridge.archive(home,bridge.PENDING,"cancelled")
+    return queue_status()
 
 @app.tool()
-def tools()->list[dict]:
-    """Read VCarve Pro 12.5 tool geometries. Codes and diameters use native database units."""
+def tools(limit:int=100,offset:int=0)->list[dict]:
+    """Read VCarve 12.5 tool names and cutting presets. Rate and length units are native database codes. Verify settings locally."""
     path=Path(os.environ["PROGRAMDATA"])/"Vectric/VCarve Pro/V12.5/ToolDatabase/tools.vtdb"
     if not path.is_file(): return []
     db=sqlite3.connect(path.as_uri()+"?mode=ro",uri=True)
     try:
         db.row_factory=sqlite3.Row
-        return [dict(row) for row in db.execute("SELECT id,tool_type,units,diameter,num_flutes FROM tool_geometry LIMIT 500")]
+        return planner.lookup(db,limit,offset)
     finally: db.close()
 
 @app.tool()
@@ -155,42 +149,31 @@ def drawer_cabinet(width:float,height:float,depth:float,front_heights:list[float
 @app.tool()
 def inspect_job()->dict:
     """Last gadget snapshot, not a live query. Run the gadget with an empty queue to refresh."""
-    report=home/"job-v3.txt"
-    if not report.is_file(): return {"status":"Run Gadgets > CarveLink in an open job first"}
-    size,*names=report.read_text(encoding="utf8",errors="replace").splitlines()
-    w,h,t=map(float,size.split())
-    extra={}
-    if names and names[0].startswith("V3 "):
-        _,datum,blank,count,signature=names.pop(0).split()
-        extra=dict(datum_ok=datum=="1",blank=blank=="1",selected=int(count),signature=signature)
-    return dict(width=w,height=h,thickness=t,units="inches",toolpaths=names,modified=report.stat().st_mtime,**extra)
+    return bridge.read_job(home)
 
 def queue_text(payload):
     home.mkdir(exist_ok=True,parents=True)
+    if any((home/n).exists() for n in (*bridge.LEGACY,bridge.RUNNING,bridge.PENDING)):
+        raise ValueError("Finish or resolve previous requests first")
     with tempfile.NamedTemporaryFile(mode="w",dir=home,delete=False) as f:
         f.write(f"{int(time.time())+600} {uuid.uuid4().hex} {payload.strip()}\n")
-    try: os.rename(f.name,home/"pending-v3.txt")
+    try: os.rename(f.name,home/bridge.PENDING)
     except FileExistsError:
         os.unlink(f.name)
         raise ValueError("Apply the pending sheet or cancel it first")
 
 @app.tool()
-def stage_profile(side:str,depth_inches:float)->str:
+def stage_profile(side:str,depth_inches:float,cutter_diameter:float|None=None)->str:
     """Queue a partial-depth VCarve profile on manually selected vectors. Requires local tool selection. No export."""
     side=side.upper()
-    if side not in ("ON","OUTSIDE","INSIDE"): raise ValueError("Use ON, OUTSIDE or INSIDE")
+    if side!="OUTSIDE": raise ValueError("Only scheduled OUTSIDE profiles are supported")
     positive(depth_inches)
     if depth_inches<.0001 or depth_inches>1: raise ValueError("Choose a partial depth between .0001 and 1 inch")
-    queue_cut("PROFILE",side,depth_inches)
+    queue_cut("PROFILE",side,depth_inches,cutter_diameter)
     return "Run CarveLink on the inspected selection and choose an end mill. Review in VCarve."
 
-def queue_cut(kind,mode,depth,diameter=0):
-    job=inspect_job()
-    if not job.get("datum_ok") or not job.get("selected") or not -2<=time.time()-job["modified"]<=600:
-        raise ValueError("Select vectors and inspect with CarveLink 0.3 on an idle queue first")
-    if not .0001<=depth<job["thickness"] or round(depth,6)>=job["thickness"]:
-        raise ValueError("Choose a blind depth below measured thickness")
-    queue_text(f"{kind} {mode} {depth:.6f} {diameter:.6f} {job['signature']}")
+def queue_cut(kind,mode,depth,diameter):
+    bridge.stage_cut(sys.modules[__name__],kind,mode,depth,diameter)
 
 @app.tool()
 def stage_pocket(depth_inches:float,cutter_diameter:float=.25)->str:
@@ -223,6 +206,11 @@ def setup():
     from installer import setup as install
     install(home)
 
+production.register(sys.modules[__name__])
+studio.register(sys.modules[__name__])
+maintenance.register(sys.modules[__name__])
+bridge.register(sys.modules[__name__])
+planner.register(sys.modules[__name__])
 import shop
 shop.register(sys.modules[__name__])
 

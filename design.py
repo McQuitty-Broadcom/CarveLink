@@ -97,7 +97,7 @@ def save(root,pages,w,h,t,notes="",operations=None,diameter=None):
                 coords=" ".join(f"{x},{h-y}" for x,y in points)
                 color="black" if op==OUT else "#007d89"
                 svg.append(f'<polygon points="{coords}" fill="none" stroke="{color}" stroke-width="0.02"/>')
-                if op in ("SHELF_PIN_5MM","HINGE_35MM","DOGBONE"):
+                if op in ("SHELF_PIN_5MM","HINGE_35MM","DOGBONE","DOWEL","PILOT"):
                     x,y=(min(xs)+max(xs))/2,(min(ys)+max(ys))/2
                     r=(max(xs)-min(xs))/2
                     dxf+=f"0 CIRCLE 8 {op} 10 {x} 20 {y} 30 0 40 {r} "

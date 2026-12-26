@@ -5,7 +5,7 @@ from pathlib import Path
 import sys
 from zipfile import ZipFile,ZIP_DEFLATED
 
-dist=Path("dist")
+dist=Path(sys.argv[1] if len(sys.argv)>1 else "dist")
 dist.mkdir(exist_ok=True)
 def archive(path,files):
     with ZipFile(path,"w",ZIP_DEFLATED) as z:
@@ -16,7 +16,7 @@ def archive(path,files):
             raise ValueError("Corrupt archive")
 
 archive(dist/"CarveLink.vgadget",[("CarveLink.lua","CarveLink/CarveLink.lua")])
-source=["upper-example.svg","checks.py","installer.py","shop.py","joinery.py","test_release.py","CHANGELOG.md","SECURITY.md","CONTRIBUTING.md",".gitignore","README.md","LICENSE","requirements.txt","CarveLink.lua","carvelink.py",
+source=["production.py","test_production.py","studio.py","assembly.py","test_studio.py","maintenance.py","test_reliability.py","planner.py","test_planner.py","bridge.py","test_bridge.py","upper-example.svg","checks.py","installer.py","shop.py","joinery.py","test_release.py","CHANGELOG.md","SECURITY.md","CONTRIBUTING.md",".gitignore","README.md","LICENSE","requirements.txt","CarveLink.lua","carvelink.py",
         "cabinetry.py","report.py","design.py","vectors.py","test_carvelink.py","test_cabinets.py",
         "integration.py","smoke.py","package.py"]
 archive(dist/"CarveLink-source.zip",[(name,"CarveLink/"+name) for name in source])
@@ -32,7 +32,7 @@ with notices.open("w",encoding="utf8") as out:
         for file in lib.files or []:
             if file.name.lower().startswith(("license","licence","copying","notice")) and ".dist-info" in str(file):
                 print(file.locate().read_text(errors="replace"),file=out)
-binary=dist/"CarveLink-0.3-Windows.zip"
+binary=dist/"CarveLink-0.6.0-Windows.zip"
 archive(binary,[(p,"CarveLink/"+p.name) for p in [dist/"CarveLink.exe",dist/"CarveLink.vgadget",Path("README.md"),Path("upper-example.svg"),Path("CHANGELOG.md"),Path("SECURITY.md"),Path("CONTRIBUTING.md"),Path("LICENSE"),notices]])
 with (dist/"SHA256SUMS.txt").open("w") as f:
     for p in (dist/"CarveLink.exe",dist/"CarveLink.vgadget",dist/"CarveLink-source.zip",binary):

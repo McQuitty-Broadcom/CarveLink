@@ -1,7 +1,7 @@
 from pathlib import Path
 import os
 import pytest
-from lupa import LuaRuntime
+from test_bridge import host,load_job,select
 from itertools import combinations
 import carvelink as c
 from cabinetry import drawers, doors
@@ -41,63 +41,19 @@ def test_impossible(width,depth,heights):
     with pytest.raises(ValueError):
         drawers(width,34.5,depth,.75,heights,.5,18,.5,.125)
 
-def make_host():
-    lua=LuaRuntime()
-    lua.execute("""
-    function DisplayMessageBox(s) last=s end
-    function MaterialBlock() return {Thickness=19.05} end
-    layername="Layer 1"
-    objid="abc"
-    minx=0
-    selected={GetHeadPosition=function() return 1 end,
-       GetNext=function() return {LayerId=1,Id={AsString=function() return objid end},
-          GetBoundingBox=function() return {MinX=0,MinY=0,MaxX=5,MaxY=5} end},nil end}
-    function VectricJob() return {Exists=true,Name="New",MinX=minx,MinY=0,IsSingleSided=true,IsWrappedModel=function() return false end,
-       LayerManager={GetHeadPosition=function() return nil end,GetLayerWithId=function() return {Name=layername} end},
-       InMM=true,XLength=1219.2,YLength=2438.4,Selection=selected} end
-    function ToolpathManager() return {
-        GetHeadPosition=function() return 1 end,
-        GetNext=function() return {Name="Test 1"},nil end,
-        CreateDrillingToolpath=function(self,name,tool,p) used=p return true end,
-        CreatePocketingToolpath=function(self,name,tool,clear,p) used=p return true end,
-        CreateProfilingToolpath=function(self,name,tool,p) used=p return true end} end
-    Tool={END_MILL=1,THROUGH_DRILL=2} tooltype=1 dia=6.35
-    function ToolDatabase() return {SelectTool=function() return {ToolType=tooltype,ToolDia=dia,InMM=true} end} end
-    ProfileParameterData=setmetatable({PROFILE_OUTSIDE=4,PROFILE_INSIDE=5,PROFILE_ON=6},{__call=function() return {} end})
-    function RampingData() return {} end
-    DrillParameterData=RampingData PocketParameterData=RampingData
-    LeadInOutData=RampingData
-    ToolpathPosData=RampingData
-    GeometrySelector=RampingData
-    """)
-    lua.execute(Path("CarveLink.lua").read_text())
-    return lua.globals()
+def test_refuse_through(host):
+    load_job(host)
+    select(host,"PROFILE_OUTSIDE")
+    with pytest.raises(ValueError): c.stage_profile("outside",.8)
+    assert host.used is None and c.queue_status()=="Idle"
 
-def test_profile(workspace):
-    g=make_host()
-    c.home.mkdir()
-    g.main("")
-    c.stage_profile("outside",.125)
-    assert g.main("")
-    assert g.used.CutDepth==pytest.approx(3.175)
-    assert g.used.ProfileSide==4
-    assert c.inspect_job()["toolpaths"]==["Test 1"]
-    assert c.queue_status()=="Idle"
-
-def test_refuse_through(workspace):
-    g=make_host()
-    c.home.mkdir()
-    g.main("")
-    with pytest.raises(ValueError): c.stage_profile("on",.8)
-    assert g.used is None and c.queue_status()=="Idle"
-
-def test_reject_wrong_sheet(workspace):
-    g=make_host()
-    result=c.draw([[(1,1),(4,1),(3,3)]],20,10,.75)
-    c.stage_sheet(result["project"],1)
-    assert not g.main("") and "thickness" in g.last
+def test_reject_wrong_sheet(host):
+    host.main("")
+    key=c.cabinet(24,30,12)["project"]
+    c.stage_sheet(key,1)
+    host.MaterialBlock=lambda: {"Thickness":.25}
+    assert not host.main("") and "thickness" in host.last
     assert c.queue_status()!="Idle"
-
 
 def test_randomized_nesting():
     from design import Part,nest

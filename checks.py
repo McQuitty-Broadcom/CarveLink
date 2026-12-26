@@ -5,7 +5,7 @@ from collections import Counter
 
 SCALE = 1000000
 OUT = "PROFILE_OUTSIDE"
-OPS = {OUT, "PROFILE_INSIDE", "DADO", "RABBET", "SHELF_PIN_5MM", "HINGE_35MM", "DOGBONE", "REFERENCE"}
+OPS = {OUT, "PROFILE_INSIDE", "DADO", "RABBET", "SHELF_PIN_5MM", "HINGE_35MM", "DOGBONE", "DOWEL", "PILOT", "MORTISE", "REFERENCE"}
 
 def cross(a,b,c):
     return (b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0])
@@ -86,7 +86,7 @@ def check(page,meta,w,h,t,diameter=None):
         clip.AddPath(p,pc.PT_SUBJECT,True)
         clip.AddPath(owner,pc.PT_CLIP,True)
         if clip.Execute(pc.CT_DIFFERENCE): raise ValueError(f"Feature {i} outside parent")
-        if m['op'] in ('DADO','RABBET') and gap:
+        if m['op'] in ('DADO','RABBET','MORTISE') and gap:
             x,y,r,u=bounds(p)
             if min(r-x,u-y)<gap: raise ValueError("Pocket narrower than cutter")
         for j,q,_ in features:

@@ -1,3 +1,4 @@
+import bridge
 """Use a disposable data directory for queue tests and the real server for the demo."""
 import asyncio,json,os,sys,tempfile
 from pathlib import Path
@@ -23,7 +24,7 @@ async def verify():
                     called.add(name)
                     print("OK",name)
                     if not res.content:
-                        assert name=="tools",name
+                        assert name in ("tools","tracked_imports"),name
                         return []
                     text=res.content[0].text
                     try: return json.loads(text)
@@ -49,10 +50,16 @@ async def verify():
                     name="drawing."+ext
                     (inbox/name).write_bytes((base/("1."+ext)).read_bytes())
                     await call("import_drawing",filename=name,width=48,height=96,thickness=.75)
+                snapshot=Path(root)/"CarveLink"/bridge.SNAPSHOT
+                snapshot.parent.mkdir(exist_ok=True)
+                snapshot.write_text(f"48 96 0.75\nV{bridge.PROTO} 1 1 0 111 -\n")
                 await call("stage_sheet",project=key,sheet=1)
                 assert key in await call("queue_status")
                 await call("cancel_pending")
                 await call("diagnostics")
+                await call("check_updates",automatic=False)
+                await call("support_report")
+                await call("tracked_imports")
                 await call("list_projects")
                 basejob=await call("base_cabinet")
                 await call("pantry_cabinet")
@@ -74,14 +81,46 @@ async def verify():
                 await call("add_dados",offsets=[1,28],**ref)
                 await call("add_rabbets",edge="right",**ref)
                 await call("hinge_cups",edge="left",heights_mm=[80,700],**ref)
-                snapshot=Path(root)/"CarveLink"/"job-v3.txt"
-                snapshot.write_text("48 96 0.75\nV3 1 1 0 111\n")
                 await call("validate_job",project=u,sheet=1)
-                snapshot.write_text("48 96 0.75\nV3 1 0 1 222\n")
-                for name,args in [("stage_profile",dict(side="outside",depth_inches=.125)),
-                                  ("stage_pocket",dict(depth_inches=.25)),("stage_drilling",{})]:
+                for name,args,row in [("stage_profile",dict(side="outside",depth_inches=.125),"PROFILE_OUTSIDE 0 .25"),
+                                      ("stage_pocket",dict(depth_inches=.25),"DADO .25 .25"),
+                                      ("stage_drilling",{},"SHELF_PIN_5MM .393701 .196850")]:
+                    snapshot.write_text(f"48 96 0.75\nV{bridge.PROTO} 1 0 1 222 {u}S1\n{row}\n")
                     await call(name,**args)
                     await call("cancel_pending")
+                if bridge.PROTO=="4":
+                    plan=await call("plan_toolpaths",project=u,sheet=1)
+                    assert [g["count"] for g in plan["groups"]]==[76,4]
+                    assert Path(plan["preview"]).is_file()
+                    snapshot.write_text(f"48 96 0.75\nV4 1 1 0 111 -\n")
+                    await call("stage_sheet",project=u,sheet=1)
+                    _,*rows=(snapshot.parent/bridge.PENDING).read_text().splitlines()
+                    await call("cancel_pending")
+                    mapped=[f"id{i} {row}" for i,row in enumerate(rows)]
+                    (snapshot.parent/"active-v4.txt").write_text("\n".join([f"{u}S1 48 96 .75 1",*mapped]))
+                    snapshot.write_text(f"48 96 0.75\nV4 1 0 0 333 {u}S1\n")
+                    assert (await call("wait_for_job",after=0,timeout_seconds=0))["sheet_key"]==f"{u}S1"
+                    await call("stage_toolpaths",project=u,sheet=1,review_id=plan["review_id"])
+                    assert "BATCH" in await call("queue_status")
+                    await call("cancel_pending")
+                    await call("undo_import",project=u,sheet=1,confirmed=True)
+                    assert "UNDO" in await call("queue_status")
+                    await call("cancel_pending")
+                history=await call("execution_history")
+                assert history
+                token=(history[0] if isinstance(history,list) else history)["token"]
+                (snapshot.parent/f"cancelled-{token}.txt").rename(snapshot.parent/bridge.RUNNING)
+                await call("acknowledge_interruption",token=token,confirmed_host_closed=True)
+                await call("shop_standards",standard="Test",settings={"fit":.005})
+                custom=await call("design_cabinet",kind="upper",standard="Test",options={"doors":"overlay","blind_stop":1})
+                await call("edit_cabinet",cabinet_id=custom["id"],changes={"width":26})
+                await call("hardware_library")
+                await call("hardware_boring",**ref,pattern="slide",positions_mm=[100],offsets_mm=[37,261])
+                await call("joinery_feature",**ref,kind="mortise",x=1,y=1)
+                await call("stock_inventory",add=[dict(width=48,height=96,thickness=.75)])
+                job=await call("plan_kitchen",placements=[dict(cabinet_id=custom["id"])])
+                assert Path(job["labels"]).is_file()
+                await call("commit_stock",plan_id=job["id"],confirmed=True)
                 assert names==called,names-called
                 print("Verified",len(names),"MCP tools")
 if __name__=="__main__": asyncio.run(verify())

@@ -1,3 +1,4 @@
+import bridge
 """Shop tools registered on the same local FastMCP server."""
 import json
 import time
@@ -43,10 +44,8 @@ def register(c):
         result=validate_geometry(project,sheet,cutter)
         w,h,t,_,_=c.plan(project,sheet)
         job=c.inspect_job()
-        if not -2<=time.time()-job.get("modified",0)<=600 or not job.get("blank") or not job.get("datum_ok"):
-            raise ValueError("Inspect a blank lower-left job with the new gadget first")
-        if any(abs(job[k]-v)>.0001 for k,v in zip(("width","height","thickness"),(w,h,t))):
-            raise ValueError("Sheet mismatch")
+        bridge.require_job(job,(w,h,t))
+
         return dict(result,snapshot=job)
 
     def modify(project,sheet,index,fn):
@@ -163,13 +162,7 @@ def register(c):
     @tool()
     def diagnostics()->dict:
         """Check local installation without modifying configuration."""
-        import os
-        public=Path(os.environ.get("PUBLIC","."))/"Documents/Vectric Files/Gadgets"
-        gadget=public/"VCarve Pro V12.5/CarveLink/CarveLink.lua"
-        return dict(version="0.3.0-alpha",detected_gadget_folders=[p.name for p in public.glob("*") if p.is_dir()],
-                    matching_gadget=gadget.is_file() and gadget.read_bytes()==Path(c.__file__).with_name("CarveLink.lua").read_bytes(),
-                    installed=(c.home/"CarveLink.exe").is_file(),queue=c.queue_status(),
-                    codex_config=(Path.home()/".codex/config.toml").is_file(),legacy_queue=(c.home/"pending.txt").exists())
+        return bridge.diagnostics(c)
 
     @tool()
     def pantry_cabinet(width:float=24,height:float=84,depth:float=24,thickness:float=.75,

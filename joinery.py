@@ -27,7 +27,7 @@ def pins(page,meta,parent,x,y,w,h,count,inset_mm,depth_mm):
             feature(page,meta,parent,"SHELF_PIN_5MM",depth_mm/25.4,circle(u,v,5/25.4))
 
 def build(root,base,w,h,d,t,back,joint,fit,shelves,rows,pin_depth,toe,kick,rebate,
-          sw,sh,cutter,gap):
+          sw,sh,cutter,gap,blind=0,setback=0):
     positive(w,h,d,t,back,joint,t-joint,sw,sh,cutter,gap)
     if not 0<=fit<t/2 or not 0<=rebate<t or not 0<=shelves<=30 or not 0<=rows<=100:
         raise ValueError("Check fit, rabbet depth, shelves and pin count")
@@ -37,6 +37,7 @@ def build(root,base,w,h,d,t,back,joint,fit,shelves,rows,pin_depth,toe,kick,rebat
     if rows and shelves>rows: raise ValueError("Insufficient shelf pin positions")
     width=w-2*t
     length=d-back
+    if not 0<=blind<length-setback-cutter: raise ValueError("Check stopped dado length")
     side=d if rebate else length
     span=width+2*joint
     low=(toe+.25 if base else t)
@@ -56,22 +57,26 @@ def build(root,base,w,h,d,t,back,joint,fit,shelves,rows,pin_depth,toe,kick,rebat
         panels.extend([Part("Stretcher",width,4,2),Part("Kick",width,toe)])
     else: panels.append(Part("Top",span,length))
     if shelves:
-        panels.append(Part("Adjustable" if rows else "Fixed",width-.125 if rows else span,length-.25 if rows else length,shelves))
+        panels.append(Part("Adjustable" if rows else "Fixed",width-.125 if rows else span,(length-.25 if rows else length)-setback,shelves))
     pages=nest(panels,sw,sh,max(gap,2*cutter+.0625))
     ops=[]
     for page in pages:
         meta=defaults(page)
         ops.append(meta)
         for i,(name,p) in enumerate(list(page),1):
-            if name not in ("Left","Right"): continue
             x,y,r,u=bounds(p)
+            if blind and name in ("Top","Bottom","Fixed"):
+                page[i-1]=(name,[(x+joint,y),(r-joint,y),(r-joint,y+blind),(r,y+blind),
+                                 (r,u),(x,u),(x,y+blind),(x+joint,y+blind)])
+            if name not in ("Left","Right"): continue
             left=name=="Left"
             front=x if left else r-length
             if base:
                 poly=[(kick,0),(side,0),(side,h),(0,h),(0,toe),(kick,toe)]
                 page[i-1]=(name,[(x+a if left else r-a,y+b) for a,b in poly])
-            for v in slots:
-                feature(page,meta,i,"DADO",joint,rect(front,y+v,length,t+fit))
+            for k,v in enumerate(slots):
+                skip=blind+(setback if k>=(1 if base else 2) else 0)
+                feature(page,meta,i,"DADO",joint,rect(front+skip if left else front,y+v,length-skip,t+fit))
             if rebate:
                 feature(page,meta,i,"RABBET",rebate,rect(r-back if left else x,y,back,h))
             if rows:
@@ -83,6 +88,8 @@ def build(root,base,w,h,d,t,back,joint,fit,shelves,rows,pin_depth,toe,kick,rebat
         notes+=f"Toe recess {toe} high by {kick} deep. Mount kick behind recess and both stretchers flat at top. "
     if rows:
         notes+=f"{rows} positions per row on 32 mm pitch, 37 mm from front and rear of usable depth. Verify 5 mm pins and {pin_depth} mm blind depth. "
+    if blind: notes+=f"Stopped dado front shoulder {blind} in. Ease mating corners. "
+    if setback: notes+=f"Shelf setback {setback} in. "
     notes+="Square before attaching back flush at top. Supply structural mounting separately."
     backs=nest([Part("Back",width+2*rebate if rebate else w,h-toe)],sw,sh,max(gap,2*cutter+.0625))
     body=save(root,pages,sw,sh,t,notes,ops,cutter)

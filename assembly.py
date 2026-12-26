@@ -1,0 +1,107 @@
+"""Offline cabinet assembly viewer. Coordinates are width, height, depth."""
+import json
+from html import escape
+from pathlib import Path
+
+def boards(job):
+    s=job["settings"]
+    w,h,d,t,b=[s[k] for k in ("width","height","depth","thickness","back")]
+    base=job["kind"]=="base"
+    toe=s["toe_height"] if base else 0
+    length=d-b
+    low=toe+.25 if base else t
+    high=h-t if base else h-2*t-s["fit"]
+    j=s["dado_depth"]
+    span=w-2*t
+    parts=[]
+    def box(name,x,y,z,a,v,u,color="#ddb583"):
+        parts.append([name,x,y,z,a,v,u,color])
+    for x in (0,w-t):
+        side=d if s["rabbet_depth"] else length
+        box("Side",x,toe,0,t,h-toe,side)
+        if toe: box("Side foot",x,0,s["toe_depth"],t,toe,side-s["toe_depth"])
+    box("Bottom",t-j,low,0,span+2*j,t,length)
+    if base:
+        box("Kick",t,0,s["toe_depth"],span,toe,t,"#9c7852")
+        for z in [0,length-4]: box("Stretcher",t,h-t,z,span,t,4)
+    else: box("Top",t-j,high,0,span+2*j,t,length)
+    over=s["rabbet_depth"]
+    box("Back",t-over if over else 0,toe,length,span+2*over if over else w,h-toe,b,"#bfa47f")
+    n=s["shelves"]
+    adjust=bool(s["holes_per_row"])
+    setback=t+s["reveal"] if s["doors"]=="inset" and not s["frame"] else 0
+    start=low+t+s["fit"]
+    for k in range(n):
+        y=start+(high-start+t+s["fit"])*(k+1)/(n+1)-t-s["fit"]
+        box("Shelf",t+.0625 if adjust else t-j,y,setback,span-.125 if adjust else span+2*j,t,
+            length-setback-(.25 if adjust else 0),"#e3c89e")
+    if s["frame"]:
+        for x in (0,w-s["stile"]): box("Stile",x,toe,-t,s["stile"],h-toe,t,"#b48252")
+        for y in (toe,h-s["rail"]): box("Rail",s["stile"],y,-t,w-2*s["stile"],s["rail"],t,"#b48252")
+    if "doors" in job:
+        p=json.loads((Path(job["doors"]["directory"])/"plan.json").read_text())[3][0][0][1]
+        a,v=p[2][0]-p[0][0],p[2][1]-p[0][1]
+        left=(w-2*a-s["reveal"])/2
+        for x in (left,w-left-a):
+            y=toe+s["reveal"]
+            if s["doors"]=="inset": y+=s["rail"] if s["frame"] else (t+.25 if base else 2*t)
+            box("Door",x,y,-t*int(s["frame"])-t*int(s["doors"]=="overlay"),a,v,t,"#709a96")
+    return parts
+
+def render(path,placements):
+    data=[]
+    steps=[]
+    for i,(job,x,y,z,angle) in enumerate(placements,1):
+        data.append([x,y,z,angle,boards(job)])
+        s=job["settings"]
+        notes=Path(job["case"]["directory"],"assembly.txt").read_text()
+        steps.append(f'<h3>C{i} &middot; {job["kind"].title()} &middot; {s["width"]} x {s["height"]} x {s["depth"]} in</h3><p>{escape(notes)}</p>')
+    page="""<!doctype html><meta charset=utf-8><title>CarveLink | Assembly</title>
+<style>body{margin:3% auto;width:92%;max-width:1180px;background:#f6f4ee;color:#193945;font:16px/1.6 Segoe UI,sans-serif}
+header{border-bottom:3px solid #207468;display:flex;align-items:center;justify-content:space-between}h1{font-weight:600}small{letter-spacing:3px}
+canvas{width:100%;height:57vh;background:#fff;touch-action:none;cursor:grab}label,button{margin-right:18px}button{background:#175d59;color:white;border:none;padding:10px 18px;border-radius:5px}
+nav{padding:16px 0}article{background:white;padding:12px 28px;margin-top:16px}h3{color:#17655f}
+@media print{nav{display:none}canvas{height:400px}article{break-inside:avoid}}</style>
+<header><h1>Assembly guide</h1><small>CARVELINK / SHOP</small></header>
+<nav><button onclick="yaw=-.6;pitch=.34;draw()">Isometric</button><button onclick="yaw=pitch=0;draw()">Front</button>
+<label>Explode <input id=amount type=range min=0 max=100 value=0 oninput="draw()"></label>
+<label><input id=hide type=checkbox onchange="draw()"> Hide doors</label>Drag to rotate</nav>
+<canvas id=view width=1800 height=1050></canvas>
+<p>Assembly illustration in inches. Adjustable shelves are illustrative. Joinery, bores and hardware are detailed separately in the cutting files.</p>
+<article><h2>Assembly sequence</h2><ol><li>Identify parts by cabinet and label. Match left and right sides with inside faces inward.</li>
+<li>Test the joints on scrap. Dry-fit the bottom, fixed shelves and top or stretchers, then check diagonals.</li>
+<li>Fit the kick where applicable. Square the case and attach the back. Fit frame rails between stiles.</li>
+<li>Verify mounting and hardware against the actual installation. Fit shelf pins, shelves, hinges and doors as applicable. Check clearances.</li></ol>STEPS</article>
+<script>
+const jobs=DATA,ctx=view.getContext('2d'),C=Math.cos,S=Math.sin;
+let yaw=-.6,pitch=.34;
+function draw(){
+ let faces=[],points=[];
+ for(const [ox,oy,oz,angle,all] of jobs){
+ let W=Math.max(...all.map(b=>b[1]+b[4])),H=Math.max(...all.map(b=>b[2]+b[5])),D=Math.max(...all.map(b=>b[3]+b[6])),a=angle*Math.PI/180;
+ for(let [name,x,y,z,w,h,d,color] of all){
+ if(hide.checked&&name==='Door')continue;
+ let v=amount.value*.009;
+ x+=(x+w/2-W/2)*v;y+=(y+h/2-H/2)*v;z+=(z+d/2-D/2)*v;
+ let p=[];
+ for(let i=0;i<8;i++){
+ let X=x+(i&1?w:0),Y=y+(i&2?h:0)+oy,Z=z+(i&4?d:0);
+ let A=ox+X*C(a)-Z*S(a),B=oz+X*S(a)+Z*C(a),R=A*S(yaw)+B*C(yaw);
+ let q=[A*C(yaw)-B*S(yaw),-Y*C(pitch)-R*S(pitch),R*C(pitch)-Y*S(pitch)];
+ p.push(q);points.push(q)}
+ for(let f of [[0,1,3,2],[4,6,7,5],[0,2,6,4],[1,5,7,3],[0,4,5,1],[2,3,7,6]]){
+ let pts=f.map(i=>p[i]),[u,b,c]=pts;
+ if((b[0]-u[0])*(c[1]-u[1])-(b[1]-u[1])*(c[0]-u[0])>0)continue;
+ faces.push([pts.reduce((s,q)=>s+q[2],0)/4,pts,color,f.includes(0)&&f.includes(1)?0:.14])}
+ }}
+ let xs=points.map(p=>p[0]),ys=points.map(p=>p[1]),l=Math.min(...xs),r=Math.max(...xs),b=Math.min(...ys),t=Math.max(...ys),k=Math.min(1680/(r-l),945/(t-b));
+ ctx.clearRect(0,0,1800,1050);
+ for(let [depth,p,color,shade] of faces.sort((a,b)=>b[0]-a[0])){
+ ctx.beginPath();for(let [x,y] of p)ctx.lineTo(900+(x-(l+r)/2)*k,525+(y-(t+b)/2)*k);
+ ctx.closePath();ctx.fillStyle=color;ctx.fill();ctx.fillStyle='rgba(26,44,46,'+shade+')';ctx.fill();
+ ctx.strokeStyle='#463d35';ctx.lineWidth=1.5;ctx.stroke()}
+}
+view.onpointerdown=e=>view.setPointerCapture(e.pointerId);
+view.onpointermove=e=>{if(view.hasPointerCapture(e.pointerId)){yaw+=e.movementX*.009;pitch=Math.max(-1.5,Math.min(1.5,pitch-e.movementY*.009));draw()}};
+draw()</script>"""
+    path.write_text(page.replace("DATA",json.dumps(data)).replace("STEPS","".join(steps)),encoding="utf8")

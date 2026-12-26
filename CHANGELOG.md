@@ -1,5 +1,24 @@
 # Changes
 
+## 0.6.0-alpha
+- Add multi-cabinet kitchen plans, elevation and assembly views, grain-aware shared sheets, QR labels, purchasing and costing reports and explicit inventory commits. Handle VCarve raw object identifiers. Use the matching 0.6 gadget. Native inch-based upper transfer, recovery and three-group toolpath preview checked on VCarve Pro 12.511.
+
+## 0.5.0-alpha
+- Add saved shop standards, editable assemblies, frame and door variants, stopped dados, mortises, integral tenons, boring templates and an offline 3D assembly guide.
+
+## 0.4.1-alpha
+- Roll back failed vector imports, refresh failed jobs and track separate drawings by imported ID. Add support reports and optional daily update checks.
+
+## 0.4.0-alpha
+- Add plan_toolpaths with a printable operation map and stage_toolpaths for reviewed, blind batches. Validate stock, full import membership, selected tools and per-group vector counts.
+- Add wait_for_job, guarded undo_import, completed group counts, and paginated material and machine cutting presets.
+- Requires the matching 0.4.0 gadget and a fresh import. Host tests use simulation. Native calculation and removal still require verification in disposable VCarve jobs.
+
+## 0.3.1-alpha
+- Require a fresh, matching blank inspection and verify live contours, IDs, layers, tool diameter and scheduled feature depths.
+- Track the most recent imported sheet. Earlier or manually drawn vectors cannot be staged for machining.
+- Keep request archives and add explicit crash recovery. Verify the enabled Codex entry and compare the installed binary to the packaged server. Requires the matching 0.3.1 gadget.
+
 ## 0.3.0-alpha
 - Separate outside profiles, dados, rabbets, pin holes and hinge cups. True circles in DXF, polygonal hole markers in the gadget.
 - Add base, upper, pantry and face frame generators, reliefs, grain-aware layout options, operation schedules and material estimates.

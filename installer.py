@@ -1,3 +1,4 @@
+import bridge
 """Interactive, per-user install. Only installer-owned paths may be restored."""
 import json
 import os
@@ -60,7 +61,7 @@ def setup(home):
     local=[exe,home/"CarveLink.vgadget",home/"client.json",home/"codex.toml"]
     backup=home/"previous"
     paths=local+[gadget]
-    if any((home/n).exists() for n in ("pending.txt","pending-v3.txt")):
+    if any((home/n).exists() for n in (*bridge.LEGACY,bridge.PENDING,bridge.RUNNING)):
         raise ValueError("Apply or cancel pending requests with the current server before maintenance.")
     if len(sys.argv)>1 and sys.argv[1] in ("--rollback","--uninstall"):
         if running==exe: raise ValueError("Run maintenance from the extracted download, with MCP clients closed.")
@@ -81,7 +82,7 @@ def setup(home):
         ui.showinfo("CarveLink","Maintenance complete. Check client configuration and restart VCarve.")
         return
     mode="Upgrade or repair" if exe.exists() else "Install"
-    if not ui.askyesno("CarveLink 0.3 alpha",f"{mode} for this user? Close running MCP clients first.\n{home}\nThe new server needs the matching 0.3 gadget."): return
+    if not ui.askyesno("CarveLink 0.6.0 alpha",f"{mode} for this user? Close running MCP clients first.\n{home}\nThe new server needs the matching 0.6.0 gadget."): return
     buf=io.BytesIO()
     with zipfile.ZipFile(buf,"w",zipfile.ZIP_DEFLATED) as z:
         z.writestr("CarveLink/CarveLink.lua",src)
@@ -97,7 +98,7 @@ def setup(home):
     if exe.exists() and running!=exe:
         backup.mkdir(exist_ok=True,parents=True)
         records={backup/str(i):p.read_bytes() if p.is_file() else None for i,p in enumerate(paths)}
-        records[backup/"ready"]=b"0.3"
+        records[backup/"ready"]=bridge.VERSION.encode()
         transaction(records)
     try:
         transaction(files)

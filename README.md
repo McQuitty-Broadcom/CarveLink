@@ -1,8 +1,8 @@
-# CarveLink 0.3 alpha
+# CarveLink 0.6.0 alpha
 
 Local MCP server and Lua gadget for VCarve Pro 12.5 on Windows. Design cabinets in inches, inspect numbered sheets and send one drawing at a time to VCarve. Independent project by Thomas McQuitty (@chipset), MIT licensed. Vectric software and tool databases are not distributed.
 
-**[Download the Windows ZIP](https://github.com/McQuitty-Broadcom/CarveLink/releases/download/v0.3.0-alpha/CarveLink-0.3-Windows.zip)** | [Changes](CHANGELOG.md) | [Safety and reporting](SECURITY.md)
+**CarveLink-0.6.0-Windows.zip** | [Changes](CHANGELOG.md) | [Safety and reporting](SECURITY.md)
 
 ![Example of an upper cabinet with dados and two pin rows per side](upper-example.svg)
 
@@ -11,8 +11,21 @@ Local MCP server and Lua gadget for VCarve Pro 12.5 on Windows. Design cabinets 
 1. Close MCP clients. Finish or cancel legacy pending operations before upgrading. Keep the old ZIP if you might revert. Back up custom gadgets.
 2. Extract the ZIP. Run the unsigned CarveLink.exe with no arguments from the extracted folder. Verify the archive against SHA256SUMS.txt first. The setup offers to install the server in %LOCALAPPDATA%\CarveLink, the public VCarve Pro 12.5 gadget and a missing entry in an existing Codex config.
 3. If necessary choose **Gadgets > Install New Gadget** and select CarveLink.vgadget. Check the client against client.json or codex.toml in the installation folder. Portable clients can launch the absolute path to CarveLink.exe with the argument --stdio. A local stdio client is required.
-4. Restart VCarve and the MCP client. Ask for diagnostics and verify matching_gadget. 0.3 uses separate queue and inspection files. Do not mix gadget and server versions. For portable use create %LOCALAPPDATA%\CarveLink before the first inspection.
+4. Restart VCarve and the MCP client. Ask for diagnostics and verify matching_gadget. 0.6.0 uses separate queue and inspection files. Do not mix gadget and server versions. For portable use create %LOCALAPPDATA%\CarveLink before the first inspection.
 5. Run the extracted executable with --rollback to restore saved previous binaries after an upgrade, or --uninstall to remove installed binaries and matching configuration. Close clients first. Projects, backups, custom entries and modified gadgets may remain. Inspect the client configuration afterward.
+
+### Cabinet studio
+
+Use shop_standards with a preset name and optional settings. design_cabinet accepts base, upper or pantry, the preset name and an options object. Case depth excludes added frames and doors. Choose frame=true, doors=overlay or inset, blind_stop in inches, and a material name. Review assembly.html with the door visibility toggle, rotation and exploded slider. Use edit_cabinet with the returned id and changed settings to save a new revision. Independent edits to cutting files do not change the recipe.
+
+Use hardware_library to save named patterns with measured offsets and drill dimensions. All defaults are examples. The blum_cup template models only the cup of a 35 mm concealed hinge. Check the exact hinge, mounting plate, overlay, height, count, fastener pattern, depth and edge distance with the hardware manufacturer. The two default hinge heights are examples. Use hardware_boring with slide or pilot and measured positions_mm and offsets_mm for custom fastener grids. Markers are circles on DXF and polygons in the gadget. joinery_feature adds blind dados, dowel centers or rectangular mortises, or trims an integral left tenon inside a blank. Match shoulders to the mating part and allow for router radii. Verify all parts and dry-fit before use.
+
+### Kitchen production
+
+1. Use design_cabinet for each design, then plan_kitchen with placements such as [{"cabinet_id":"your-16-char-id","x":0,"y":0,"z":0,"angle":0}]. Reuse an ID for repeats. X is right, Y is up and Z is toward the wall in inches from the minimum corner of the complete bounding box. Rotate 0, 90, 180 or 270 degrees. Account for extra door and frame thickness when aligning backs. The tool rejects overlapping cabinet envelopes. Check wall openings, installation space, swings, mounting and utilities separately.
+2. Optional stock_inventory additions take width, height, thickness, material, quantity and remnant. Enter actual usable rectangles with grain along height. The planner groups by stock and cutter and prefers available remnants. Top, bottom, kick, fixed and adjustable shelves, rails and stretchers are rotated to put their span along the grain. Every numbered stock record points to its own single-sheet CarveLink project. Use sheet 1 in that project.
+3. Enter price_per_sheet, back_sheet_price, labor_hours, hourly_rate and hardware_prices (hinges, mounting plates, pulls and shelf pins). Defaults are zero. The report estimates new purchases and flags unpriced hardware. Fasteners and installation supplies are separate. Open report.html for sheet links, purchasing list, elevation, printable QR part IDs, CSV and interactive exploded assembly. Use the QR contents to look up a row in parts.csv.
+4. Planning never consumes stock. After cutting, use commit_stock with plan_id and confirmed=true. Record only measured_remnants you actually retained. Candidate offcuts are layout estimates only. Inventory changes invalidate open plans. The inventory stays local under Documents/CarveLink Projects/Production.
 
 ### Try these prompts
 
@@ -29,14 +42,27 @@ Projects live under Documents/CarveLink Projects. Open overview.html, parts.csv 
 - **Edit a copy** with move_part, add_dados, add_rabbets, add_shelf_pins, hinge_cups, add_dogbones or optimize_nesting. Use the returned ID. The operation schedule governs subsequent edits. Check original assembly notes after changes. Dogbones modify square reentrant outline corners only. Rotation applies to the entire layout and is off by default.
 - **Review** with list_projects, sheet_parts, estimate_material, generate_cutlist, validate_geometry and preview_profile. The preview checks margins and outside-part spacing. It excludes holes and pockets from outside offsets. It does not simulate machine motion, tool reach, inside corner radii, clamps, tabs or workholding. The tool database reader tools reports native geometry codes when present.
 - **Transfer** to a disposable, empty single-sided job with lower-left XY datum, zero offset and correct stock. Run Gadgets > CarveLink with no pending request, then inspect_job and validate_job. Stage one sheet with stage_sheet. Run the gadget again within 10 minutes. Check queue_status and use cancel_pending for unused or expired operations. The gadget checks the live job before inserting geometry. Inspect partial results before retrying. The inch DXFs are also usable directly with VCarve.
-- **Native toolpaths are experimental.** Select only the intended vectors in VCarve. Run the idle gadget to record the selection before stage_profile, stage_pocket or stage_drilling. Run the gadget again and choose the matching tool. Check tool diameter, feeds, speeds, tip allowance, start depth, layer, units and simulation in VCarve. Blind operations only. No automatic through-cuts, G-code export or machine control.
+- **Native toolpaths are experimental.** Run the idle gadget when switching jobs. tracked_imports lists known imports. support_report lists recent errors. Enable optional daily GitHub checks on diagnostics with check_updates(automatic=true). Select only the intended imported vectors in VCarve. Run the idle gadget to record the selection before stage_profile, stage_pocket or stage_drilling. Run the gadget again and choose the matching tool. Use the designed depth for each feature and the project cutter for profiles and pockets. Only OUTSIDE blind profiles are supported. Check tool diameter, feeds, speeds, tip allowance, start depth, layer, units and simulation in VCarve. Blind operations only. No automatic through-cuts, G-code export or machine control.
+
+### Reviewed toolpath batches in 0.6.0
+
+1. Generate a cabinet. Call plan_toolpaths with the case project ID and sheet number. Open the returned local HTML review. For the default upper, expect 76 drill markers and four dado pockets. Outside profiles are excluded unless you supply profile_depth_inches. A profile is a blind pass only. The preview shows geometry and order. It does not simulate tool motion.
+2. Use the transfer workflow above. Run the gadget to import the sheet into a disposable blank VCarve job. The gadget refreshes its inspection after each successful operation. Use wait_for_job with the previous modified value to wait for a newer snapshot for up to 30 seconds. The host still requires a manual gadget launch.
+3. Confirm the review with the operator. Call stage_toolpaths with the same arguments and review_id. Only the inspected unedited CarveLink import with no selection and no existing toolpaths can be batched. The planned cutter must match the import.
+4. Run the gadget once. Approve each tool in order. The gadget checks every tool before calculating any path, selects matching imported vectors by layer and depth, and clears its selection afterward. Cancelling a tool leaves the batch pending. Check the actual toolpaths in VCarve preview. There is no export or machine control.
+5. Use tools with limit and offset to read local database presets. Feed, plunge, spindle and pass depth fields reflect database entries. Rate and length codes are native. Check units, material and machine in VCarve. Missing data is not a cutting recommendation.
+6. To remove the latest unchanged import, confirm removal with the operator and call undo_import with the project, sheet and confirmed=true. Run the gadget. Existing paths, additional or edited vectors, or a selection block removal. Empty layers remain. For a failed batch review completed_groups in execution_history and inspect the host before starting over.
+
+### Request history and recovery
+
+Run execution_history for archived requests. Before a request starts, a failed check or a cancelled tool picker leaves it pending. Cancel it with cancel_pending. After work starts, a host error marks it failed and may leave partial edits. Inspect the drawing and use VCarve undo or discard the disposable job before restaging. A crash can leave a running record. Close VCarve and check partial work before using acknowledge_interruption with its token and confirmed_host_closed. No operation replays automatically. Archives in %LOCALAPPDATA%\CarveLink contain local geometry. Keep backups private.
 
 ### Import and compatibility
 
 | Environment | Status |
 | --- | --- |
 | Windows, local stdio | Packaged MCP integration tested |
-| VCarve Pro 12.5 | Target host. New Lua adapter tested with simulated jobs only |
+| VCarve Pro 12.5 | 12.511 live inch job verified with a 48 x 96 x 0.75 test sheet, 86 vectors and three native toolpaths in 3D preview. Metric and undo tested in simulation. |
 | Aspire, other VCarve versions, hosted clients | Unverified |
 | Clean Windows install, post-processing and machining | Unverified |
 
