@@ -2,13 +2,36 @@
 
 Local MCP server and Lua gadget for VCarve Pro 12.5 on Windows. Design cabinets in inches, inspect numbered sheets and send one drawing at a time to VCarve. Independent project by Thomas McQuitty (@chipset), MIT licensed. Vectric software and tool databases are not distributed.
 
-**CarveLink-0.6.0-Windows.zip** | [Changes](CHANGELOG.md) | [Safety and reporting](SECURITY.md)
+[Download 0.6.0 for Windows](https://github.com/McQuitty-Broadcom/CarveLink/releases/download/v0.6.0-alpha/CarveLink-0.6.0-Windows.zip) | [Checksums and release notes](https://github.com/McQuitty-Broadcom/CarveLink/releases/tag/v0.6.0-alpha) | [Worked examples](EXAMPLES.md) | [Changes](CHANGELOG.md) | [Safety and reporting](SECURITY.md)
 
-![Example of an upper cabinet with dados and two pin rows per side](upper-example.svg)
+### Your first cabinet
+
+After [setup](#install-or-upgrade), paste this into Codex or another connected MCP client. You can leave VCarve closed for the design and review.
+
+> Use CarveLink to create a default upper_cabinet. Keep the case and back project IDs separate. Run validate_geometry on case sheet 1, generate its cut list and show the overview link. Stop before staging anything.
+
+Expect **six case panels, four dados and 76 shelf-pin holes** on a single 48 × 96 × 0.75 in sheet. The 24 × 30 × 0.25 in back has its own project. Open the case overview to check the sheet layout. Use the operation schedule to see which holes and dados belong to each side.
+
+| What you want to do | Instructions | Example output |
+| --- | --- | --- |
+| Fit dados to measured plywood | [Build a base cabinet](EXAMPLES.md#base-cabinet) | [Grouped cut list](base-cutlist.csv) |
+| Compare fixed and adjustable shelves | [Build an upper cabinet](EXAMPLES.md#upper-cabinet) | [Parts](upper-parts.csv) · [Operations](upper-operations.csv) |
+| Add features to a single part | [Edit a panel](EXAMPLES.md#panel-edits) | [Expected counts](EXAMPLES.md#panel-edits) |
+| Check a sheet in VCarve | [Transfer and review](EXAMPLES.md#vcarve-walkthrough) | [Toolpath review](upper-review.html) |
+| Price a base and upper together | [Plan a small kitchen](EXAMPLES.md#kitchen-plan) | [Interactive assembly](kitchen-example.html) |
+
+For the HTML examples on GitHub, choose **Download raw file** and open the saved file in your browser. Both work offline. [Troubleshoot setup and transfer](EXAMPLES.md#troubleshooting) if the result differs.
+
+<details>
+<summary>View the upper cabinet sheet layout</summary>
+
+![Upper cabinet with four dados and two pin rows per side](upper-example.svg)
+
+</details>
 
 ### Install or upgrade
 
-1. Close MCP clients. Finish or cancel legacy pending operations before upgrading. Keep the old ZIP if you might revert. Back up custom gadgets.
+1. Finish or cancel pending operations with the current server, then close MCP clients. Keep the old ZIP if you might revert. Back up custom gadgets. [Check the ZIP and client settings](EXAMPLES.md#setup-check).
 2. Extract the ZIP. Run the unsigned CarveLink.exe with no arguments from the extracted folder. Verify the archive against SHA256SUMS.txt first. The setup offers to install the server in %LOCALAPPDATA%\CarveLink, the public VCarve Pro 12.5 gadget and a missing entry in an existing Codex config.
 3. If necessary choose **Gadgets > Install New Gadget** and select CarveLink.vgadget. Check the client against client.json or codex.toml in the installation folder. Portable clients can launch the absolute path to CarveLink.exe with the argument --stdio. A local stdio client is required.
 4. Restart VCarve and the MCP client. Ask for diagnostics and verify matching_gadget. 0.6.0 uses separate queue and inspection files. Do not mix gadget and server versions. For portable use create %LOCALAPPDATA%\CarveLink before the first inspection.

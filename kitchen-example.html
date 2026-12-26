@@ -1,0 +1,50 @@
+<!doctype html><meta charset=utf-8><title>CarveLink | Assembly</title>
+<style>body{margin:3% auto;width:92%;max-width:1180px;background:#f6f4ee;color:#193945;font:16px/1.6 Segoe UI,sans-serif}
+header{border-bottom:3px solid #207468;display:flex;align-items:center;justify-content:space-between}h1{font-weight:600}small{letter-spacing:3px}
+canvas{width:100%;height:57vh;background:#fff;touch-action:none;cursor:grab}label,button{margin-right:18px}button{background:#175d59;color:white;border:none;padding:10px 18px;border-radius:5px}
+nav{padding:16px 0}article{background:white;padding:12px 28px;margin-top:16px}h3{color:#17655f}
+@media print{nav{display:none}canvas{height:400px}article{break-inside:avoid}}</style>
+<header><h1>Assembly guide</h1><small>CARVELINK / SHOP</small></header>
+<nav><button onclick="yaw=-.6;pitch=.34;draw()">Isometric</button><button onclick="yaw=pitch=0;draw()">Front</button>
+<label>Explode <input id=amount type=range min=0 max=100 value=0 oninput="draw()"></label>
+<label><input id=hide type=checkbox onchange="draw()"> Hide doors</label>Drag to rotate</nav>
+<canvas id=view width=1800 height=1050></canvas>
+<p>Assembly illustration in inches. Adjustable shelves are illustrative. Joinery, bores and hardware are detailed separately in the cutting files.</p>
+<article><h2>Assembly sequence</h2><ol><li>Identify parts by cabinet and label. Match left and right sides with inside faces inward.</li>
+<li>Test the joints on scrap. Dry-fit the bottom, fixed shelves and top or stretchers, then check diagonals.</li>
+<li>Fit the kick where applicable. Square the case and attach the back. Fit frame rails between stiles.</li>
+<li>Verify mounting and hardware against the actual installation. Fit shelf pins, shelves, hinges and doors as applicable. Check clearances.</li></ol><h3>C1 &middot; Base &middot; 24 x 34.5 x 24.0 in</h3><p>Stock 48 x 96 x 0.75 inches. Check actual thickness and cutter clearance.
+Outside 24 x 34.5 x 24.0 in. Machine inside faces up. Left front at minimum X, right front at maximum X. Dado width 0.75000, depth 0.25, lower edges [4.25, 19.0] above side bottom. Test fit actual stock. Square internal corners or ease mating edges after routing. Toe recess 4 high by 3 deep. Mount kick behind recess and both stretchers flat at top. Square before attaching back flush at top. Supply structural mounting separately.</p><h3>C2 &middot; Upper &middot; 24 x 30 x 12 in</h3><p>Stock 48 x 96 x 0.75 inches. Check actual thickness and cutter clearance.
+Outside 24 x 30 x 12 in. Machine inside faces up. Left front at minimum X, right front at maximum X. Dado width 0.75000, depth 0.25, lower edges [0.75, 28.5] above side bottom. Test fit actual stock. Square internal corners or ease mating edges after routing. 19 positions per row on 32 mm pitch, 37 mm from front and rear of usable depth. Verify 5 mm pins and 10 mm blind depth. Stopped dado front shoulder 1.0 in. Ease mating corners. Square before attaching back flush at top. Supply structural mounting separately.</p></article>
+<script>
+const jobs=[[0.0, 0.0, 0.0, 0, [["Side", 0, 4, 0, 0.75, 30.5, 23.75, "#ddb583"], ["Side foot", 0, 0, 3, 0.75, 4, 20.75, "#ddb583"], ["Side", 23.25, 4, 0, 0.75, 30.5, 23.75, "#ddb583"], ["Side foot", 23.25, 0, 3, 0.75, 4, 20.75, "#ddb583"], ["Bottom", 0.5, 4.25, 0, 23.0, 0.75, 23.75, "#ddb583"], ["Kick", 0.75, 0, 3, 22.5, 4, 0.75, "#9c7852"], ["Stretcher", 0.75, 33.75, 0, 22.5, 0.75, 4, "#ddb583"], ["Stretcher", 0.75, 33.75, 19.75, 22.5, 0.75, 4, "#ddb583"], ["Back", 0, 4, 23.75, 24, 30.5, 0.25, "#bfa47f"], ["Shelf", 0.5, 19.0, 0, 23.0, 0.75, 23.75, "#e3c89e"]]], [0.0, 54.0, 12.0, 0, [["Side", 0, 0, 0, 0.75, 30, 11.75, "#ddb583"], ["Side", 23.25, 0, 0, 0.75, 30, 11.75, "#ddb583"], ["Bottom", 0.5, 0.75, 0, 23.0, 0.75, 11.75, "#ddb583"], ["Top", 0.5, 28.5, 0, 23.0, 0.75, 11.75, "#ddb583"], ["Back", 0, 0, 11.75, 24, 30, 0.25, "#bfa47f"], ["Shelf", 0.8125, 10.0, 0, 22.375, 0.75, 11.5, "#e3c89e"], ["Shelf", 0.8125, 19.25, 0, 22.375, 0.75, 11.5, "#e3c89e"], ["Door", 0.125, 0.125, -0.75, 11.8125, 29.75, 0.75, "#709a96"], ["Door", 12.0625, 0.125, -0.75, 11.8125, 29.75, 0.75, "#709a96"]]]],ctx=view.getContext('2d'),C=Math.cos,S=Math.sin;
+let yaw=-.6,pitch=.34;
+function draw(){
+ let faces=[],points=[];
+ for(const [ox,oy,oz,angle,all] of jobs){
+ let W=Math.max(...all.map(b=>b[1]+b[4])),H=Math.max(...all.map(b=>b[2]+b[5])),D=Math.max(...all.map(b=>b[3]+b[6])),a=angle*Math.PI/180;
+ for(let [name,x,y,z,w,h,d,color] of all){
+ if(hide.checked&&name==='Door')continue;
+ let v=amount.value*.009;
+ x+=(x+w/2-W/2)*v;y+=(y+h/2-H/2)*v;z+=(z+d/2-D/2)*v;
+ let p=[];
+ for(let i=0;i<8;i++){
+ let X=x+(i&1?w:0),Y=y+(i&2?h:0)+oy,Z=z+(i&4?d:0);
+ let A=ox+X*C(a)-Z*S(a),B=oz+X*S(a)+Z*C(a),R=A*S(yaw)+B*C(yaw);
+ let q=[A*C(yaw)-B*S(yaw),-Y*C(pitch)-R*S(pitch),R*C(pitch)-Y*S(pitch)];
+ p.push(q);points.push(q)}
+ for(let f of [[0,1,3,2],[4,6,7,5],[0,2,6,4],[1,5,7,3],[0,4,5,1],[2,3,7,6]]){
+ let pts=f.map(i=>p[i]),[u,b,c]=pts;
+ if((b[0]-u[0])*(c[1]-u[1])-(b[1]-u[1])*(c[0]-u[0])>0)continue;
+ faces.push([pts.reduce((s,q)=>s+q[2],0)/4,pts,color,f.includes(0)&&f.includes(1)?0:.14])}
+ }}
+ let xs=points.map(p=>p[0]),ys=points.map(p=>p[1]),l=Math.min(...xs),r=Math.max(...xs),b=Math.min(...ys),t=Math.max(...ys),k=Math.min(1680/(r-l),945/(t-b));
+ ctx.clearRect(0,0,1800,1050);
+ for(let [depth,p,color,shade] of faces.sort((a,b)=>b[0]-a[0])){
+ ctx.beginPath();for(let [x,y] of p)ctx.lineTo(900+(x-(l+r)/2)*k,525+(y-(t+b)/2)*k);
+ ctx.closePath();ctx.fillStyle=color;ctx.fill();ctx.fillStyle='rgba(26,44,46,'+shade+')';ctx.fill();
+ ctx.strokeStyle='#463d35';ctx.lineWidth=1.5;ctx.stroke()}
+}
+view.onpointerdown=e=>view.setPointerCapture(e.pointerId);
+view.onpointermove=e=>{if(view.hasPointerCapture(e.pointerId)){yaw+=e.movementX*.009;pitch=Math.max(-1.5,Math.min(1.5,pitch-e.movementY*.009));draw()}};
+draw()</script>
