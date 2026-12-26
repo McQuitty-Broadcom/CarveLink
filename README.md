@@ -4,6 +4,12 @@ Local MCP server and Lua gadget for VCarve Pro 12.5 on Windows. Design cabinets 
 
 [Download 0.6.0 for Windows](https://github.com/McQuitty-Broadcom/CarveLink/releases/download/v0.6.0-alpha/CarveLink-0.6.0-Windows.zip) | [Checksums and release notes](https://github.com/McQuitty-Broadcom/CarveLink/releases/tag/v0.6.0-alpha) | [Worked examples](EXAMPLES.md) | [Changes](CHANGELOG.md) | [Safety and reporting](SECURITY.md)
 
+### Example output
+
+![Three views of the same base and upper cabinets, assembled, with the doors hidden to reveal the shelves, and with the parts separated](cabinet-views.png)
+
+Try the [interactive assembly](kitchen-example.html) from the [kitchen example](EXAMPLES.md#kitchen-plan). Drag to rotate, check **Hide doors** to see the shelves, or move **Explode** to separate the parts.
+
 ### Your first cabinet
 
 After [setup](#install-or-upgrade), paste this into Codex or another connected MCP client. You can leave VCarve closed for the design and review.
@@ -11,6 +17,10 @@ After [setup](#install-or-upgrade), paste this into Codex or another connected M
 > Use CarveLink to create a default upper_cabinet. Keep the case and back project IDs separate. Run validate_geometry on case sheet 1, generate its cut list and show the overview link. Stop before staging anything.
 
 Expect **six case panels, four dados and 76 shelf-pin holes** on a single 48 × 96 × 0.75 in sheet. The 24 × 30 × 0.25 in back has its own project. Open the case overview to check the sheet layout. Use the operation schedule to see which holes and dados belong to each side.
+
+![Upper cabinet sheet layout with two side panels, four dados in green, 76 shelf-pin holes in blue, a top, a bottom and two shelves](upper-layout.png)
+
+The [sheet drawing](upper-example.svg) shows the occupied area. In the [operation schedule](upper-operations.csv), vectors 5 and 6 are the sides. Each side has two dados and two rows of 19 holes.
 
 | What you want to do | Instructions | Example output |
 | --- | --- | --- |
@@ -21,13 +31,6 @@ Expect **six case panels, four dados and 76 shelf-pin holes** on a single 48 × 
 | Price a base and upper together | [Plan a small kitchen](EXAMPLES.md#kitchen-plan) | [Interactive assembly](kitchen-example.html) |
 
 For the HTML examples on GitHub, choose **Download raw file** and open the saved file in your browser. Both work offline. [Troubleshoot setup and transfer](EXAMPLES.md#troubleshooting) if the result differs.
-
-<details>
-<summary>View the upper cabinet sheet layout</summary>
-
-![Upper cabinet with four dados and two pin rows per side](upper-example.svg)
-
-</details>
 
 ### Install or upgrade
 

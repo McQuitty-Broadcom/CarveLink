@@ -20,7 +20,7 @@ source=["production.py","test_production.py","studio.py","assembly.py","test_stu
         "cabinetry.py","report.py","design.py","vectors.py","test_carvelink.py","test_cabinets.py",
         "integration.py","smoke.py","package.py"]
 examples=["EXAMPLES.md","base-cutlist.csv","upper-parts.csv","upper-operations.csv",
-          "upper-review.html","kitchen-example.html"]
+          "upper-review.html","kitchen-example.html","cabinet-views.png","upper-layout.png"]
 archive(dist/"CarveLink-source.zip",[(name,"CarveLink/"+name) for name in source+examples])
 notices=dist/"THIRD-PARTY.txt"
 with notices.open("w",encoding="utf8") as out:
