@@ -80,7 +80,7 @@ function draw(){
  for(const [ox,oy,oz,angle,all] of jobs){
  let W=Math.max(...all.map(b=>b[1]+b[4])),H=Math.max(...all.map(b=>b[2]+b[5])),D=Math.max(...all.map(b=>b[3]+b[6])),a=angle*Math.PI/180;
  for(let [name,x,y,z,w,h,d,color] of all){
- if(hide.checked&&name==='Door')continue;
+ if(hide.checked&&name.startsWith('Door'))continue;
  let v=amount.value*.009;
  x+=(x+w/2-W/2)*v;y+=(y+h/2-H/2)*v;z+=(z+d/2-D/2)*v;
  let p=[];
@@ -92,16 +92,50 @@ function draw(){
  for(let f of [[0,1,3,2],[4,6,7,5],[0,2,6,4],[1,5,7,3],[0,4,5,1],[2,3,7,6]]){
  let pts=f.map(i=>p[i]),[u,b,c]=pts;
  if((b[0]-u[0])*(c[1]-u[1])-(b[1]-u[1])*(c[0]-u[0])>0)continue;
- faces.push([pts.reduce((s,q)=>s+q[2],0)/4,pts,color,f.includes(0)&&f.includes(1)?0:.14])}
+ faces.push([pts,color,f.includes(0)&&f.includes(1)?0:.14])}
  }}
- let xs=points.map(p=>p[0]),ys=points.map(p=>p[1]),l=Math.min(...xs),r=Math.max(...xs),b=Math.min(...ys),t=Math.max(...ys),k=Math.min(1680/(r-l),945/(t-b));
- ctx.clearRect(0,0,1800,1050);
- for(let [depth,p,color,shade] of faces.sort((a,b)=>b[0]-a[0])){
- ctx.beginPath();for(let [x,y] of p)ctx.lineTo(900+(x-(l+r)/2)*k,525+(y-(t+b)/2)*k);
- ctx.closePath();ctx.fillStyle=color;ctx.fill();ctx.fillStyle='rgba(26,44,46,'+shade+')';ctx.fill();
- ctx.strokeStyle='#463d35';ctx.lineWidth=1.5;ctx.stroke()}
+ const width=view.width,height=view.height;
+ let l=Infinity,r=-Infinity,b=Infinity,t=-Infinity;
+ for(const [x,y] of points){l=Math.min(l,x);r=Math.max(r,x);b=Math.min(b,y);t=Math.max(t,y)}
+ const k=.9*Math.min(width/(r-l),height/(t-b));
+ const pixels=ctx.createImageData(width,height),depth=new Float32Array(width*height);
+ depth.fill(Infinity);
+ // Interpolate camera depth across each visible quad, including its edges.
+ for(const [face,color,shade] of faces){
+   const p=face.map(([x,y,z])=>[width/2+(x-(l+r)/2)*k,height/2+(y-(t+b)/2)*k,z]);
+   const rgb=[1,3,5].map((j,i)=>parseInt(color.slice(j,j+2),16)*(1-shade)+[26,44,46][i]*shade);
+   const ys=p.map(q=>q[1]),lo=Math.min(...ys),hi=Math.max(...ys);
+   for(let y=Math.ceil(lo);y<hi;y++){
+     const hits=[];
+     for(let j=0;j<4;j++){
+       const u=p[j],v=p[(j+1)%4];
+       if((u[1]<=y)===(v[1]<=y))continue;
+       const f=(y-u[1])/(v[1]-u[1]);
+       hits.push([u[0]+(v[0]-u[0])*f,u[2]+(v[2]-u[2])*f]);
+     }
+     if(hits.length!==2)continue;
+     const [a,b]=hits.sort((u,v)=>u[0]-v[0]);
+     for(let x=Math.ceil(a[0]);x<b[0];x++){
+       const i=y*width+x,z=a[1]+(b[1]-a[1])*(x-a[0])/(b[0]-a[0]);
+       if(z>=depth[i])continue;
+       depth[i]=z;
+       const edge=Math.min(x-a[0],b[0]-x,y-lo,hi-y)<1.35;
+       const fill=edge?[70,61,53]:rgb;
+       for(let j=0;j<3;j++)pixels.data[i*4+j]=fill[j];
+       pixels.data[i*4+3]=255;
+     }
+   }
+ }
+ ctx.putImageData(pixels,0,0);
 }
+function resize(){
+ const ratio=Math.min(2,window.devicePixelRatio||1);
+ view.width=Math.max(1,Math.round(view.clientWidth*ratio));
+ view.height=Math.max(1,Math.round(view.clientHeight*ratio));
+ draw();
+}
+window.addEventListener('resize',resize);
 view.onpointerdown=e=>view.setPointerCapture(e.pointerId);
 view.onpointermove=e=>{if(view.hasPointerCapture(e.pointerId)){yaw+=e.movementX*.009;pitch=Math.max(-1.5,Math.min(1.5,pitch-e.movementY*.009));draw()}};
-draw()</script>"""
+resize()</script>"""
     path.write_text(page.replace("DATA",json.dumps(data)).replace("STEPS","".join(steps)),encoding="utf8")

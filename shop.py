@@ -33,13 +33,14 @@ def register(c):
                      holes_per_row,pin_depth_mm,0,0,rabbet_depth,sheet_width,sheet_height,cutter,gap)
 
     @tool()
-    def validate_geometry(project:str,sheet:int,cutter:float=.25)->dict:
+    def validate_geometry(project:str,sheet:int,cutter:float|None=None)->dict:
         """Check contours, containment, overlaps, margins and outside cutter clearance in inches."""
-        w,h,t,pages,i,meta,_,_=c.details(project,sheet)
+        w,h,t,pages,i,meta,_,d=c.details(project,sheet)
+        cutter=bridge.project_cutter(d,cutter)
         return {"operations":check(pages[i],meta[i],w,h,t,cutter),"cutter":cutter}
 
     @tool()
-    def validate_job(project:str,sheet:int,cutter:float=.25)->dict:
+    def validate_job(project:str,sheet:int,cutter:float|None=None)->dict:
         """Compare a recent blank-sheet inspection with a design. Snapshot only."""
         result=validate_geometry(project,sheet,cutter)
         w,h,t,_,_=c.plan(project,sheet)
@@ -125,10 +126,11 @@ def register(c):
                     unused_sq_ft=round((total-used)/144,3),cost=round(len(pages)*price_per_sheet,2))
 
     @tool()
-    def optimize_nesting(project:str,cutter:float=.25,gap:float=.75,allow_rotation:bool=False)->dict:
+    def optimize_nesting(project:str,cutter:float|None=None,gap:float=.75,allow_rotation:bool=False)->dict:
         """Repack bounding rectangles with attached features. Grain preserved by default. Optional whole-job 90 degree rotation."""
+        w,h,t,pages,_,ops,notes,d=c.details(project,1)
+        cutter=bridge.project_cutter(d,cutter)
         positive(cutter,gap)
-        w,h,t,pages,_,ops,notes,_=c.details(project,1)
         items=[]
         for page,meta in zip(pages,ops):
             check(page,meta,w,h,t)
@@ -183,13 +185,13 @@ def register(c):
                     "Join rails between full stiles. Confirm overlay, drawer and hinge clearance before assembly.")
 
     @tool()
-    def add_dogbones(project:str,sheet:int,index:int,cutter:float=.25,extra:float=.005)->dict:
+    def add_dogbones(project:str,sheet:int,index:int,cutter:float|None=None,extra:float=.005)->dict:
         """Cut diagonal reliefs into square reentrant corners of one outside profile. Preview before use."""
         from math import hypot,sqrt
         from checks import SCALE,cross
-        positive(cutter)
-        if not 0<=extra<=cutter/4: raise ValueError("Check relief oversize")
         w,h,t,pages,k,ops,notes,d=c.details(project,sheet)
+        cutter=bridge.project_cutter(d,cutter)
+        if not 0<=extra<=cutter/4: raise ValueError("Check relief oversize")
         if not 1<=index<=len(pages[k]) or ops[k][index-1]["op"]!=OUT: raise ValueError("Select outside part")
         name,pts=pages[k][index-1]
         poly=ring(pts,w,h)

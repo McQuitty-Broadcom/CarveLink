@@ -8,7 +8,7 @@ from pathlib import Path
 from math import hypot, isfinite
 from checks import bounds, check
 
-VERSION="0.6.0-alpha"
+VERSION="0.6.1-alpha"
 PROTO="4"
 PENDING=f"pending-v{PROTO}.txt"
 RUNNING=f"running-v{PROTO}.txt"
@@ -52,11 +52,15 @@ def require_job(job,stock=None):
         if any(abs(job[k]-v)>.0001 for k,v in zip(("width","height","thickness"),stock)):
             raise ValueError("Sheet mismatch")
 
+def project_cutter(saved,requested):
+    cutter=requested if requested is not None else (saved if saved is not None else .25)
+    if not 0<cutter<=1000 or (saved is not None and round(saved,6)!=round(cutter,6)):
+        raise ValueError("Use the project cutter or regenerate the project")
+    return saved if saved is not None else cutter
+
 def prepare(c,project,sheet,diameter=None):
     w,h,t,pages,i,ops,_,d=c.details(project,sheet)
-    cutter=diameter if diameter is not None else (d or .25)
-    if d and abs(d-cutter)>1e-7:
-        raise ValueError("Use the project cutter or regenerate the project")
+    cutter=project_cutter(d,diameter)
     check(pages[i],ops[i],w,h,t,cutter)
     rows=[]
     for (_,pts),m in zip(pages[i],ops[i]):

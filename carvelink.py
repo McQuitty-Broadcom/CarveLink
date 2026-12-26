@@ -104,13 +104,13 @@ def import_drawing(filename:str,width:float,height:float,thickness:float)->dict:
     return draw(read(path,width,height),width,height,thickness)
 
 @app.tool()
-def preview_profile(project:str,sheet:int,cutter_diameter:float=.25)->dict:
+def preview_profile(project:str,sheet:int,cutter_diameter:float|None=None)->dict:
     """Outside profile centerlines only. Checks part clearance. No fixture simulation, feeds, Z motion, tabs or machine output."""
     from vectors import offset
-    positive(cutter_diameter)
-    w,h,t,pages,i=plan(project,sheet)
+    w,h,t,pages,i,ops,_,d=details(project,sheet)
+    cutter_diameter=bridge.project_cutter(d,cutter_diameter)
     from checks import check,OUT
-    meta=details(project,sheet)[5][i]
+    meta=ops[i]
     counts=check(pages[i],meta,w,h,t,cutter_diameter)
     paths=offset([obj for obj,m in zip(pages[i],meta) if m["op"]==OUT],cutter_diameter,w,h)
     path=projects/project/f"profile-{sheet}.html"
@@ -120,7 +120,7 @@ def preview_profile(project:str,sheet:int,cutter_diameter:float=.25)->dict:
             xy=" ".join(f"{x},{h-y}" for x,y in pts)
             svg+=f'<polygon points="{xy}" fill="none" stroke="{color}" stroke-width=".04"/>'
     path.write_text("<h2>Outside profiles | orange cutter centerlines</h2>Preview only. Verify clearances in VCarve."+svg+"</svg>")
-    return {"preview":str(path),"contours":len(paths),"operations":counts}
+    return {"preview":str(path),"cutter":cutter_diameter,"contours":len(paths),"operations":counts}
 
 
 

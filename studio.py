@@ -55,7 +55,7 @@ def boring(page,meta,index,pattern,positions,offsets,edge,diameter,depth):
         diameter=35
         if len(offsets)!=1 or offsets[0]<=17.5: raise ValueError("Supply a 35 mm cup center inset")
     elif pattern not in ("slide","pilot"): raise ValueError("Unknown template")
-    positive(depth,diameter,*positions,*offsets)
+    positive(*(v/25.4 for v in (depth,diameter,*positions,*offsets)))
     if not 1<=len(positions)*len(offsets)<=300 or edge not in ("left","right"): raise ValueError("Check boring pattern")
     for h in positions:
         for k in offsets:
@@ -74,6 +74,8 @@ def create(c,kind,values):
     if kind not in ("base","upper","pantry") or not re.fullmatch(r"[A-Za-z0-9][ A-Za-z0-9._-]{0,39}",s.material):
         raise ValueError("Check cabinet kind and material name")
     if s.frame and (s.stile<t or s.rail<t): raise ValueError("Frame must cover the case edge")
+    if s.frame and (2*s.stile>=w or 2*s.rail>=h-toe):
+        raise ValueError("Frame rails and stiles must leave a positive opening")
     inset=s.doors=="inset"
     setback=t+s.reveal if inset and not s.frame else 0
     key=uuid.uuid4().hex[:16]
@@ -98,7 +100,7 @@ def create(c,kind,values):
         # An unframed upper has an inset top and bottom and exposed side horns.
         edge=s.stile if s.frame else t
         bottom=s.rail if s.frame else (t+.25 if base else 2*t)
-        top=s.rail if s.frame else (t if base else 2*t)
+        top=s.rail if s.frame else (t if base else 2*t+s.fit)
         leaf=(w-3*s.reveal-(2*edge if inset else 0))/2
         height=h-toe-2*s.reveal-(bottom+top if inset else 0)
         positive(leaf,height)
@@ -159,7 +161,7 @@ def register(c):
             if not template or not re.fullmatch("[A-Za-z0-9_-]{1,32}",template) or template.lower() in records:
                 raise ValueError("Choose a custom template name")
             item=Template(**settings)
-            positive(item.diameter_mm,item.depth_mm,*item.offsets_mm)
+            positive(*(v/25.4 for v in (item.diameter_mm,item.depth_mm,*item.offsets_mm)))
             if not 1<=len(item.offsets_mm)<=300: raise ValueError("Supply offsets")
             if item.pattern=="blum_cup" and (item.diameter_mm!=35 or len(item.offsets_mm)!=1):
                 raise ValueError("Use one 35 mm cup per position")

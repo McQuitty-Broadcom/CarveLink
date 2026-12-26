@@ -1,8 +1,8 @@
-# CarveLink 0.6.0 alpha
+# CarveLink 0.6.1 alpha
 
 Local MCP server and Lua gadget for VCarve Pro 12.5 on Windows. Design cabinets in inches, inspect numbered sheets and send one drawing at a time to VCarve. Independent project by Thomas McQuitty (@chipset), MIT licensed. Vectric software and tool databases are not distributed.
 
-[Download 0.6.0 for Windows](https://github.com/McQuitty-Broadcom/CarveLink/releases/download/v0.6.0-alpha/CarveLink-0.6.0-Windows.zip) | [Checksums and release notes](https://github.com/McQuitty-Broadcom/CarveLink/releases/tag/v0.6.0-alpha) | [Worked examples](EXAMPLES.md) | [Changes](CHANGELOG.md) | [Safety and reporting](SECURITY.md)
+[Download 0.6.1 for Windows](https://github.com/McQuitty-Broadcom/CarveLink/releases/download/v0.6.1-alpha/CarveLink-0.6.1-Windows.zip) | [Checksums and release notes](https://github.com/McQuitty-Broadcom/CarveLink/releases/tag/v0.6.1-alpha) | [Worked examples](EXAMPLES.md) | [Changes](CHANGELOG.md) | [Safety and reporting](SECURITY.md)
 
 ### Example output
 
@@ -37,8 +37,8 @@ For the HTML examples on GitHub, choose **Download raw file** and open the saved
 1. Finish or cancel pending operations with the current server, then close MCP clients. Keep the old ZIP if you might revert. Back up custom gadgets. [Check the ZIP and client settings](EXAMPLES.md#setup-check).
 2. Extract the ZIP. Run the unsigned CarveLink.exe with no arguments from the extracted folder. Verify the archive against SHA256SUMS.txt first. The setup offers to install the server in %LOCALAPPDATA%\CarveLink, the public VCarve Pro 12.5 gadget and a missing entry in an existing Codex config.
 3. If necessary choose **Gadgets > Install New Gadget** and select CarveLink.vgadget. Check the client against client.json or codex.toml in the installation folder. Portable clients can launch the absolute path to CarveLink.exe with the argument --stdio. A local stdio client is required.
-4. Restart VCarve and the MCP client. Ask for diagnostics and verify matching_gadget. 0.6.0 uses separate queue and inspection files. Do not mix gadget and server versions. For portable use create %LOCALAPPDATA%\CarveLink before the first inspection.
-5. Run the extracted executable with --rollback to restore saved previous binaries after an upgrade, or --uninstall to remove installed binaries and matching configuration. Close clients first. Projects, backups, custom entries and modified gadgets may remain. Inspect the client configuration afterward.
+4. Restart VCarve and the MCP client. Ask for diagnostics and verify matching_gadget. 0.6.1 uses separate queue and inspection files. The 0.6.1 server uses the unchanged 0.6.0 gadget. Verify the match before staging. For portable use create %LOCALAPPDATA%\CarveLink before the first inspection.
+5. Run the extracted executable with --rollback to restore files saved during an upgrade made with this installer. Rollback stops if a tracked file has changed. For older backups reinstall the previous ZIP. Use the extracted executable --uninstall to remove installed binaries and matching configuration. Close clients first. Projects, backups, custom entries and modified gadgets may remain. Inspect the client configuration afterward.
 
 ### Cabinet studio
 
@@ -70,7 +70,7 @@ Projects live under Documents/CarveLink Projects. Open overview.html, parts.csv 
 - **Transfer** to a disposable, empty single-sided job with lower-left XY datum, zero offset and correct stock. Run Gadgets > CarveLink with no pending request, then inspect_job and validate_job. Stage one sheet with stage_sheet. Run the gadget again within 10 minutes. Check queue_status and use cancel_pending for unused or expired operations. The gadget checks the live job before inserting geometry. Inspect partial results before retrying. The inch DXFs are also usable directly with VCarve.
 - **Native toolpaths are experimental.** Run the idle gadget when switching jobs. tracked_imports lists known imports. support_report lists recent errors. Enable optional daily GitHub checks on diagnostics with check_updates(automatic=true). Select only the intended imported vectors in VCarve. Run the idle gadget to record the selection before stage_profile, stage_pocket or stage_drilling. Run the gadget again and choose the matching tool. Use the designed depth for each feature and the project cutter for profiles and pockets. Only OUTSIDE blind profiles are supported. Check tool diameter, feeds, speeds, tip allowance, start depth, layer, units and simulation in VCarve. Blind operations only. No automatic through-cuts, G-code export or machine control.
 
-### Reviewed toolpath batches in 0.6.0
+### Reviewed toolpath batches in 0.6.1
 
 1. Generate a cabinet. Call plan_toolpaths with the case project ID and sheet number. Open the returned local HTML review. For the default upper, expect 76 drill markers and four dado pockets. Outside profiles are excluded unless you supply profile_depth_inches. A profile is a blind pass only. The preview shows geometry and order. It does not simulate tool motion.
 2. Use the transfer workflow above. Run the gadget to import the sheet into a disposable blank VCarve job. The gadget refreshes its inspection after each successful operation. Use wait_for_job with the previous modified value to wait for a newer snapshot for up to 30 seconds. The host still requires a manual gadget launch.

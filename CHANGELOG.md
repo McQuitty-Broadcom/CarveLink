@@ -1,5 +1,12 @@
 # Changes
 
+## 0.6.1-alpha
+- Use the saved cutter for validation, profile previews, reliefs and nesting. Reject conflicting cutter requests.
+- Reject closed face frames before creating projects. Account for the top dado fit when sizing inset doors. Accept tall pantry hinge positions in millimeters.
+- Use per-pixel depth in the offline assembly preview and preserve the aspect ratio on resize.
+- Back up only files the upgrade actually replaces. Check for edits before rollback and restore absent files to their original state.
+- Uses the unchanged 0.6.0 gadget. The Windows installer is unsigned.
+
 ## 0.6.0-alpha
 - Add multi-cabinet kitchen plans, elevation and assembly views, grain-aware shared sheets, QR labels, purchasing and costing reports and explicit inventory commits. Handle VCarve raw object identifiers. Use the matching 0.6 gadget. Native inch-based upper transfer, recovery and three-group toolpath preview checked on VCarve Pro 12.511.
 

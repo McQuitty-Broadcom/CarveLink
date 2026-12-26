@@ -16,7 +16,7 @@ def archive(path,files):
             raise ValueError("Corrupt archive")
 
 archive(dist/"CarveLink.vgadget",[("CarveLink.lua","CarveLink/CarveLink.lua")])
-source=["production.py","test_production.py","studio.py","assembly.py","test_studio.py","maintenance.py","test_reliability.py","planner.py","test_planner.py","bridge.py","test_bridge.py","upper-example.svg","checks.py","installer.py","shop.py","joinery.py","test_release.py","CHANGELOG.md","SECURITY.md","CONTRIBUTING.md",".gitignore","README.md","LICENSE","requirements.txt","CarveLink.lua","carvelink.py",
+source=["test_patch.py","production.py","test_production.py","studio.py","assembly.py","test_studio.py","maintenance.py","test_reliability.py","planner.py","test_planner.py","bridge.py","test_bridge.py","upper-example.svg","checks.py","installer.py","shop.py","joinery.py","test_release.py","CHANGELOG.md","SECURITY.md","CONTRIBUTING.md",".gitignore","README.md","LICENSE","requirements.txt","CarveLink.lua","carvelink.py",
         "cabinetry.py","report.py","design.py","vectors.py","test_carvelink.py","test_cabinets.py",
         "integration.py","smoke.py","package.py"]
 examples=["EXAMPLES.md","base-cutlist.csv","upper-parts.csv","upper-operations.csv",
@@ -34,7 +34,7 @@ with notices.open("w",encoding="utf8") as out:
         for file in lib.files or []:
             if file.name.lower().startswith(("license","licence","copying","notice")) and ".dist-info" in str(file):
                 print(file.locate().read_text(errors="replace"),file=out)
-binary=dist/"CarveLink-0.6.0-Windows.zip"
+binary=dist/"CarveLink-0.6.1-Windows.zip"
 archive(binary,[(p,"CarveLink/"+p.name) for p in [dist/"CarveLink.exe",dist/"CarveLink.vgadget",Path("README.md"),Path("upper-example.svg"),Path("CHANGELOG.md"),Path("SECURITY.md"),Path("CONTRIBUTING.md"),Path("LICENSE"),notices,*map(Path,examples)]])
 with (dist/"SHA256SUMS.txt").open("w") as f:
     for p in (dist/"CarveLink.exe",dist/"CarveLink.vgadget",dist/"CarveLink-source.zip",binary):
