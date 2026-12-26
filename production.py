@@ -1,5 +1,5 @@
 """Multi-cabinet plans and stock accounting."""
-import csv,json,math,re,uuid
+import csv,json,math,re,uuid,fronts
 from collections import Counter
 from contextlib import contextmanager
 from html import escape
@@ -59,37 +59,74 @@ def validate_layout(c,placements):
         job=load(c,p.cabinet_id)
         s=job["settings"]
         w,h,d=s["width"],s["height"],s["depth"]
-        extra=s["thickness"]*(int(s["frame"])+int(s["doors"]=="overlay"))
+        extra=s["thickness"]*(int(s["frame"])+int(s["doors"]=="overlay" or "drawers" in job))
+        left,right=fronts.extensions(s)
+        span=w+left+right
         x,y,z=p.x,p.y,p.z
-        a,b=(w,d+extra) if p.angle%180==0 else (d+extra,w)
+        a,b=(span,d+extra) if p.angle%180==0 else (d+extra,span)
         box=(x,y,z,x+a,y+h,z+b)
         for k,q in enumerate(boxes,1):
             if all(min(box[i+3],q[i+3])-max(box[i],q[i])>1e-6 for i in range(3)):
                 raise ValueError(f"Cabinet {len(boxes)+1} overlaps cabinet {k}")
         boxes.append(box)
-        dx,dz={0:(0,extra),90:(d,0),180:(w,d),270:(extra,w)}[p.angle]
+        dx,dz={0:(left,extra),90:(d,left),180:(w+right,d),270:(extra,w+right)}[p.angle]
         layout.append((job,x+dx,y,z+dz,p.angle))
     return layout,boxes
+
+def clearances(layout,boxes):
+    """Bounding volumes for ideal front-edge pivots and full nominal slide travel."""
+    warnings=[]
+    moving=[]
+    for i,(job,x,y,z,angle) in enumerate(layout,1):
+        s=job["settings"]
+        t=s["thickness"]
+        def zone(label,start,base,width,height,front,reach):
+            coords=[]
+            for a in (start,start+width):
+                for b in (front-reach,front):
+                    u,v={0:(a,b),90:(-b,a),180:(-a,-b),270:(b,-a)}[angle]
+                    coords.append((x+u,z+v))
+            xs,zs=zip(*coords)
+            moving.append((i,label,(min(xs),y+base,min(zs),max(xs),y+base+height,max(zs))))
+        if "doors" in job:
+            spec=job.get("door_spec") or fronts.doors_from_legacy(s,job["kind"])
+            a=spec["width"]
+            face=-t*(s["frame"]+(s["doors"]=="overlay"))
+            for side,start in (("left",spec["x"]),("right",spec["x"]+a+s["reveal"])):
+                zone(side+" door",start,spec["y"],a,spec["height"],face,math.hypot(a,t))
+        for k,row in enumerate(job.get("drawers",[]),1):
+            zone(f"drawer {k}",s["reveal"],row["y"],s["width"]-2*s["reveal"],row["height"],-t,s["slide_length"])
+    def overlap(p,q):
+        return all(min(p[k+3],q[k+3])-max(p[k],q[k])>1e-6 for k in range(3))
+    for k,(i,label,p) in enumerate(moving):
+        for j,q in enumerate(boxes,1):
+            if i!=j and overlap(p,q): warnings.append(f"C{i} {label} may hit C{j}")
+        for j,other,q in moving[:k]:
+            if i!=j and overlap(p,q): warnings.append(f"C{i} {label} and C{j} {other} may interfere when open together")
+    return warnings
 
 def panels(c,layout):
     pieces=[]
     for cab,(job,*_) in enumerate(layout,1):
         s=job["settings"]
-        for section in ("case","back","frame","doors"):
+        for section in ("case","back","frame","doors","panels","boxes","fronts","trim"):
             if section not in job: continue
             _,_,t,pages,_,ops,_,dia=c.details(job[section]["project"],1)
             for page,meta in zip(pages,ops):
                 for idx,((name,pts),m) in enumerate(zip(page,meta),1):
                     if m["op"]!=OUT: continue
                     x,y,r,u=bounds(pts)
-                    rotate=name in ("Rail","Stretcher","Fixed","Bottom","Top","Adjustable","Kick")
+                    rotate=name in ("Rail","Stretcher","Fixed","Bottom","Top","Adjustable","Kick","DoorRail","ToeSkin") or (section=="boxes" and name.startswith(("Side","End")))
                     group=[]
                     for k,((label,poly),op) in enumerate(zip(page,meta),1):
                         if k==idx or op.get("parent")==idx:
                             local=[(u-b,a-x) if rotate else (a-x,b-y) for a,b in poly]
                             group.append((label,local,op))
+                    profile=job.get("material_profile",{})
+                    is_back=t==s["back"] and t!=s["thickness"] or section=="back"
+                    catalog=profile.get("back_sheet_price" if is_back else "price_per_sheet",0) if t in (s["thickness"],s["back"]) else 0
                     pieces.append(dict(cab=cab,name=name,data=group,w=u-y if rotate else r-x,h=r-x if rotate else u-y,
-                        stock=(s["material"],t,dia),gap=max(s["gap"],2*dia+.0625),back=section=="back"))
+                        stock=(s["material"],t,dia),gap=max(s["gap"],2*dia+.0625),back=is_back,catalog=catalog))
     return sorted(pieces,key=lambda a:(a["stock"],-a["h"],-a["w"]))
 
 def pack(items,inventory,width,height):
@@ -142,7 +179,11 @@ def sheets(c,pages,key,price,backprice):
             labels.append((f"CL-{key}-{i}-{index}",cab,i,index,part["name"],part["w"],part["h"],t,material))
         out=save(c.projects,[pg],page["width"],page["height"],t,
                  f"Kitchen {key}, stock {i}. Grain runs along Y. Match C numbers to assembly guide.",[ops],dia)
-        cost=0 if page["stock_id"] else backprice if all(p["back"] for p,_,_ in page["pieces"]) else price
+        override=backprice if all(p["back"] for p,_,_ in page["pieces"]) else price
+        rates={p["catalog"] for p,_,_ in page["pieces"] if p["catalog"]}
+        if not page["stock_id"] and not override and len(rates)>1:
+            raise ValueError(f"Conflicting catalog prices for {material}. Supply a sheet price.")
+        cost=0 if page["stock_id"] else override or next(iter(rates),0)
         result.append(dict(project=out["project"],stock_id=page["stock_id"],material=material,thickness=t,
                            width=page["width"],height=page["height"],cabinets=sorted(cabinets),cost=cost,
                            offcut_candidates=[dict(x=x,y=y,width=w,height=h) for x,y,w,h in page["free"] if min(w,h)>=6]))
@@ -166,7 +207,9 @@ def documents(folder,layout,boxes,labels,result):
         writer=csv.writer(f)
         writer.writerow(["hardware","quantity","unit cost"])
         for name,n in result["hardware"].items(): writer.writerow([name,n,result["prices"].get(name,"unpriced")])
-    out=[style,"<title>Cabinet layout</title><h1>Plan and elevation</h1>"]
+    review="<h2>Opening clearance</h2><p>Approximate 90 degree swing and full extension. Check walls, handles, actual hardware and appliance clearances separately.</p>"
+    review+="".join(f"<p>{escape(msg)}</p>" for msg in result["clearance_warnings"]) or "<p>No cabinet conflicts detected.</p>"
+    out=[style,"<title>Cabinet layout</title><h1>Plan and elevation</h1>",review]
     for axis,title in [(2,"Plan view"),(1,"Front elevation")]:
         l=min(b[0] for b in boxes)-4
         x=max(b[3] for b in boxes)+4
@@ -175,7 +218,7 @@ def documents(folder,layout,boxes,labels,result):
         out.append(f'<h2>{title}</h2><svg viewBox="{l} 0 {x-l} {top-low}" style="max-height:55vh;width:100%">')
         for i,b in enumerate(boxes,1):
             a,v=b[3]-b[0],b[axis+3]-b[axis]
-            color="#edbd86" if layout[i-1][0]["kind"]=="base" else "#74b4ae"
+            color="#edbd86" if layout[i-1][0]["kind"] in fronts.BASE else "#74b4ae"
             out.append(f'<rect x="{b[0]}" y="{top-b[axis+3]}" width="{a}" height="{v}" fill="{color}" fill-opacity=".6" stroke="#193945" stroke-width=".16"/><text x="{b[0]+1}" y="{top-b[axis+3]+3}" font-size="2">C{i}</text>')
         out.append("</svg>")
     out.append("<table><tr><th>Cabinet<th>Origin X / Y / Z (in)<th>Rotation<th>Case (in)")
@@ -186,6 +229,9 @@ def documents(folder,layout,boxes,labels,result):
     out=[style,f'<title>CarveLink build {result["id"]}</title><h1>Kitchen build &middot; {result["parts"]} parts</h1>']
     for name in ("layout.html","assembly.html","labels.html","parts.csv","hardware.csv"):
         out.append(f'<a href="{name}">{name}</a> &nbsp; ')
+    out.append(review)
+    if result["unpriced_sheets"]:
+        out.append("<p>Missing purchase prices for sheets "+", ".join(map(str,result["unpriced_sheets"]))+". These cost zero in the estimate.</p>")
     out.append("<h2>Estimated new spending</h2>")
     for name,v in result["costs"].items(): out.append(f"{name.title()} &#36;{v:,.2f} &nbsp; ")
     out.append("<p>Existing stock is counted at zero purchase cost. Unpriced hardware is excluded. Confirm sizes and hardware quantities.</p><table><tr><th>Item<th>Quantity<th>Unit price")
@@ -211,6 +257,12 @@ def register(c):
         return stock
 
     @c.app.tool()
+    def check_clearances(placements:list[dict])->dict:
+        """Check cabinet overlap and approximate 90 degree door swing and full drawer travel. Use plan_kitchen positions. Verify hardware, walls and handles separately."""
+        layout,boxes=validate_layout(c,placements)
+        return dict(bounds=boxes,clearance_warnings=clearances(layout,boxes))
+
+    @c.app.tool()
     def plan_kitchen(placements:list[dict],sheet_width:float=48,sheet_height:float=96,
                      price_per_sheet:float=0,back_sheet_price:float=0,hardware_prices:dict[str,float]|None=None,
                      labor_hours:float=0,hourly_rate:float=0)->dict:
@@ -233,6 +285,8 @@ def register(c):
         costs["total"]=round(sum(costs.values()),2)
         result=dict(id=key,revision=stock["revision"],placements=placements,hardware=dict(hardware),
                     prices=prices,unpriced=[k for k,n in hardware.items() if n and k not in prices],costs=costs,
+                    clearance_warnings=clearances(layout,boxes),
+                    unpriced_sheets=[i for i,p in enumerate(records,1) if not p["stock_id"] and not p["cost"]],
                     sheets=records,parts=len(labels),shopping=str(folder/"hardware.csv"),cutlist=str(folder/"parts.csv"))
         result.update({k:str(folder/(k+".html")) for k in ("report","labels","assembly","layout")})
         documents(folder,layout,boxes,labels,result)

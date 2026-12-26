@@ -8,7 +8,7 @@ from pathlib import Path
 from math import hypot, isfinite
 from checks import bounds, check
 
-VERSION="0.6.1-alpha"
+VERSION="0.7.0-alpha"
 PROTO="4"
 PENDING=f"pending-v{PROTO}.txt"
 RUNNING=f"running-v{PROTO}.txt"

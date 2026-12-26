@@ -27,7 +27,7 @@ def pins(page,meta,parent,x,y,w,h,count,inset_mm,depth_mm):
             feature(page,meta,parent,"SHELF_PIN_5MM",depth_mm/25.4,circle(u,v,5/25.4))
 
 def build(root,base,w,h,d,t,back,joint,fit,shelves,rows,pin_depth,toe,kick,rebate,
-          sw,sh,cutter,gap,blind=0,setback=0):
+          sw,sh,cutter,gap,blind=0,setback=0,open_back=False):
     positive(w,h,d,t,back,joint,t-joint,sw,sh,cutter,gap)
     if not 0<=fit<t/2 or not 0<=rebate<t or not 0<=shelves<=30 or not 0<=rows<=100:
         raise ValueError("Check fit, rabbet depth, shelves and pin count")
@@ -45,7 +45,7 @@ def build(root,base,w,h,d,t,back,joint,fit,shelves,rows,pin_depth,toe,kick,rebat
     start=low+t+fit
     stop=h-t if base else top
     positive(width-.125,length-kick,length-.25,stop-start)
-    if base: positive(length-8, toe-t)
+    if base: positive(length-8, toe-t, length-kick-t)
     slots=[low]
     if not base: slots.append(top)
     if not rows:
@@ -91,6 +91,9 @@ def build(root,base,w,h,d,t,back,joint,fit,shelves,rows,pin_depth,toe,kick,rebat
     if blind: notes+=f"Stopped dado front shoulder {blind} in. Ease mating corners. "
     if setback: notes+=f"Shelf setback {setback} in. "
     notes+="Square before attaching back flush at top. Supply structural mounting separately."
+    if open_back:
+        notes=notes.replace("Square before attaching back flush at top.", "Open back. Check bracing, stretchers, services and manufacturer clearances.")
+        return {"case":save(root,pages,sw,sh,t,notes,ops,cutter)}
     backs=nest([Part("Back",width+2*rebate if rebate else w,h-toe)],sw,sh,max(gap,2*cutter+.0625))
     body=save(root,pages,sw,sh,t,notes,ops,cutter)
     rear=save(root,backs,sw,sh,back,notes,diameter=cutter)

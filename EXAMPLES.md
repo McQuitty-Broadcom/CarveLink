@@ -1,4 +1,4 @@
-# CarveLink 0.6.1 worked examples
+# CarveLink 0.7.0 worked examples
 
 Start with the [upper cabinet](#upper-cabinet) to check a new installation. Start with the [base cabinet](#base-cabinet) if you want to see how actual plywood thickness affects a joint. Both examples save files locally. Only the [VCarve walkthrough](#vcarve-walkthrough) queues work for the gadget.
 
@@ -8,11 +8,11 @@ The quoted prompts are ready to paste into a connected MCP client. JSON blocks s
 
 ## Setup check
 
-1. Download the Windows ZIP and `SHA256SUMS.txt` from the [same release](https://github.com/McQuitty-Broadcom/CarveLink/releases/tag/v0.6.1-alpha). In File Explorer, open the download folder and choose **Open in Terminal**. Run these commands in PowerShell.
+1. Download the Windows ZIP and `SHA256SUMS.txt` from the [same release](https://github.com/McQuitty-Broadcom/CarveLink/releases/tag/v0.7.0-alpha). In File Explorer, open the download folder and choose **Open in Terminal**. Run these commands in PowerShell.
 
    ```powershell
-   Get-FileHash .\CarveLink-0.6.1-Windows.zip -Algorithm SHA256 | Select-Object -ExpandProperty Hash
-   Select-String -Path .\SHA256SUMS.txt -SimpleMatch "CarveLink-0.6.1-Windows.zip"
+   Get-FileHash .\CarveLink-0.7.0-Windows.zip -Algorithm SHA256 | Select-Object -ExpandProperty Hash
+   Select-String -Path .\SHA256SUMS.txt -SimpleMatch "CarveLink-0.7.0-Windows.zip"
    ```
 
 2. Compare all 64 hash characters, ignoring letter case. Stop if they differ. Extract the archive and follow [Install or upgrade](README.md#install-or-upgrade). The executable is unsigned. Running it without arguments starts setup. The MCP client launches it with `--stdio` for normal use.
@@ -25,8 +25,8 @@ For the standard Codex installation, look for these fields.
 
 ```json
 {
-  "version": "0.6.1-alpha",
-  "installed_version": "0.6.1-alpha",
+  "version": "0.7.0-alpha",
+  "installed_version": "0.7.0-alpha",
   "installed": true,
   "matching_gadget": true,
   "codex_config": true,
@@ -242,7 +242,7 @@ X runs right, Y runs up and Z runs toward the wall. The upper's depth including 
 }
 ```
 
-**Explore the result.** Download the [interactive assembly example](kitchen-example.html) with **Download raw file** and open it in a browser. Choose **Front**, check **Hide doors** to see the shelves, then choose **Isometric** and drag **Explode**. The assembly illustrates the parts. Use the sheet operations for bores and joinery.
+**Explore the result.** Download the [interactive assembly example](kitchen-example.html) with **Download raw file** and open it in a browser. Choose **Front**, check **Hide fronts** to see the shelves, then choose **Isometric** and drag **Explode**. The assembly illustrates the parts. Use the sheet operations for bores and joinery.
 
 | Open from `report.html` | What to do |
 | --- | --- |
@@ -252,6 +252,55 @@ X runs right, Y runs up and Z runs toward the wall. The upper's depth including 
 | `hardware.csv` | Check quantities, unit prices and any unpriced items, which contribute zero to the estimate. |
 
 The estimate covers new sheet purchases, priced hardware and entered labor. Existing stock carries zero new purchase cost. Budget separately for other supplies and installation. Planning leaves inventory quantities unchanged. Only use `commit_stock` after cutting and confirming actual consumption. Record measured remnants only. Replan if the inventory has changed.
+
+## Organic outlines
+
+Save [leaf-example.svg](leaf-example.svg) in Documents/CarveLink Projects/Inbox. The same file ships with the Windows ZIP.
+
+> Use CarveLink import_drawing on leaf-example.svg with width 18, height 10 and thickness 0.75. Show me the first sheet, dimensions and preview_profile. Keep it local.
+
+Expect one outside profile named Shape0. The outline measures 14 by about 7.463 inches. Its left edge is 2 inches from the left side of the blank. The SVG contains a single 128-point polygon. The green fill is for display.
+
+For a new shape, ask for a closed outline with the draw tool. Use ordered XY points in inches, a lower-left origin, no self-intersections and enough room for the cutter. For artwork from another editor, flatten curves into short segments before export. Supply plain polygons in an SVG with the same aspect ratio as the stock, or closed straight 2D DXF polylines in inches. Inspect the profile at full size. CarveLink does not generate 3D reliefs or preserve native curves.
+
+## Cabinet recipes
+
+Call design_cabinet for each recipe. The result includes a cabinet id, the assembly preview and separate projects for each stock group. Reuse the id with edit_cabinet to make a copy. Review every sheet in every group before transfer. Examples use inches except fields ending in _mm.
+
+### Shaker or raised pair
+
+~~~json
+{"kind":"upper","standard":"FaceFrame","options":{"doors":"inset","door_style":"shaker","hinge_pattern":"blum_cup"}}
+~~~
+
+The default 24 by 30 upper produces 21 parts including the back and face frame. Each leaf measures 10.3125 by 26.75. Look for four stiles, four rails, two 6.1875 by 22.625 panels and four 35 mm cup locations. Rails butt between the stiles. Plan your joint method before sizing any tenons. Groove depth defaults to 0.25, tongue thickness to 0.25, and allowance to 0.0625 per edge. Check movement for your stock.
+
+Set door_style to raised to use full-thickness panel blanks. The exposed field is 3.8125 by 20.25 with raise_width of 1. The preview shows a stepped approximation. The schedule gives field dimensions. Machine grooves, sticking and edge profiles separately. Choose measured hinge_heights_mm from the bottom and verify the hardware load rating.
+
+### Drawer base with trim
+
+~~~json
+{"kind":"drawer","standard":"Frameless","options":{"drawer_heights":[6,10,14],"slide_pattern":"slide","decorative_toe":true,"finished_ends":"both","filler_left":1}}
+~~~
+
+Expect three overlay fronts, 15 box parts, 12 case-side pilot circles, four trim pieces and three slide pairs. The complete kitchen cut list has 29 parts. The toe skin fits over the kick between the sides. Finished ends cover the case above the toe. Front heights run top to bottom. Include one reveal above and below and one between each front. Box floors attach underneath. Confirm slide travel, fasteners, front positions and side gaps against your hardware.
+
+Use hardware_library with a custom template name and settings such as {"pattern":"slide","offsets_mm":[37,261],"diameter_mm":3,"depth_mm":10}. Use that name in slide_pattern. The example places holes 25 mm above each box floor from the front of each case side. The hinge equivalent uses pattern blum_cup with one center offset, diameter 35 and a measured depth. Only the cup is laid out. Built-in measurements are examples.
+
+### Special cases
+
+| kind | Example options | Expected result and limits |
+| --- | --- | --- |
+| corner | {"blind_side":"right","blind_width":18} | 42 inch frameless blind base with a cover on the right and two overlay leaves on the left. Check the return and fillers. |
+| sink | {"doors":"overlay","door_style":"shaker"} | 36 inch open-back base. Verify stretchers, sink, taps, bracing and plumbing before cutting. No sink cutout is supplied. |
+| appliance | {"appliance_width":25,"appliance_height":28,"appliance_depth":23} | Open-back bay. The default frameless clear opening is 28.5 by 28.75 with 23.75 usable depth. Supply all three required clearances including gaps, or omit all three. Check supports and manufacturer ventilation requirements. |
+
+### Stock and opening checks
+
+1. Call material_library with profile Birch and settings {"thickness":0.71,"back":0.25,"fit":0.006,"sheet_width":48,"sheet_height":96,"price_per_sheet":67,"back_sheet_price":29}. Pass material_profile Birch to design_cabinet. Explicit options override preset and catalog values. Use plan_kitchen sheet_width and sheet_height to specify purchased stock sizes for the combined plan.
+2. Recipes retain their original measurements and prices on edits. Changes to stock settings clear catalog pricing. Back thickness uses the back price, main thickness uses the sheet price. Other thicknesses need a plan price or a separate estimate. A nonzero plan price overrides the catalog. Check unpriced_sheets, hardware and purchasing sizes before quoting.
+3. Use check_clearances with a drawer base at x=0, y=0, z=30, angle=0 and a sink base at x=0, y=0, z=0, angle=180. Use the returned cabinet IDs as cabinet_id. Expect warnings that the drawers may hit the sink base. Move the drawer bank farther away and recheck. Positions include trim, frames and fronts in the closed envelope.
+4. plan_kitchen repeats these checks and shows them in layout.html and report.html. Closed overlaps block planning. Front conflicts are advisory. Rectangles approximate 90 degree swings and nominal slide travel, including concurrent opening. They can overestimate interference and omit projection beyond the hinge side, handles, walls, appliances and hardware-specific travel. Verify clearances before fabrication.
 
 ## Troubleshooting
 

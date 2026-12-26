@@ -121,6 +121,14 @@ async def verify():
                 job=await call("plan_kitchen",placements=[dict(cabinet_id=custom["id"])])
                 assert Path(job["labels"]).is_file()
                 await call("commit_stock",plan_id=job["id"],confirmed=True)
+                await call("material_library",profile="Birch",settings={"thickness":.73,"fit":.005})
+                dr=await call("design_cabinet",kind="drawer",options={"slide_pattern":"slide"})
+                sk=await call("design_cabinet",kind="sink",material_profile="Birch",options={"doors":"overlay","door_style":"shaker"})
+                positions=[dict(cabinet_id=dr["id"],z=30),dict(cabinet_id=sk["id"],angle=180)]
+                check=await call("check_clearances",placements=positions)
+                assert check["clearance_warnings"]
+                planned=await call("plan_kitchen",placements=positions)
+                assert planned["clearance_warnings"]==check["clearance_warnings"]
                 assert names==called,names-called
                 print("Verified",len(names),"MCP tools")
 if __name__=="__main__": asyncio.run(verify())

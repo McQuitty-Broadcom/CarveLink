@@ -1,12 +1,12 @@
 """Offline cabinet assembly viewer. Coordinates are width, height, depth."""
-import json
+import json,fronts
 from html import escape
 from pathlib import Path
 
 def boards(job):
     s=job["settings"]
     w,h,d,t,b=[s[k] for k in ("width","height","depth","thickness","back")]
-    base=job["kind"]=="base"
+    base=job["kind"] in fronts.BASE
     toe=s["toe_height"] if base else 0
     length=d-b
     low=toe+.25 if base else t
@@ -26,7 +26,7 @@ def boards(job):
         for z in [0,length-4]: box("Stretcher",t,h-t,z,span,t,4)
     else: box("Top",t-j,high,0,span+2*j,t,length)
     over=s["rabbet_depth"]
-    box("Back",t-over if over else 0,toe,length,span+2*over if over else w,h-toe,b,"#bfa47f")
+    if "back" in job: box("Back",t-over if over else 0,toe,length,span+2*over if over else w,h-toe,b,"#bfa47f")
     n=s["shelves"]
     adjust=bool(s["holes_per_row"])
     setback=t+s["reveal"] if s["doors"]=="inset" and not s["frame"] else 0
@@ -38,7 +38,23 @@ def boards(job):
     if s["frame"]:
         for x in (0,w-s["stile"]): box("Stile",x,toe,-t,s["stile"],h-toe,t,"#b48252")
         for y in (toe,h-s["rail"]): box("Rail",s["stile"],y,-t,w-2*s["stile"],s["rail"],t,"#b48252")
-    if "doors" in job:
+    if "door_spec" in job:
+        spec=job["door_spec"]
+        a,v,y=spec["width"],spec["height"],spec["y"]
+        z=-t*(int(s["frame"])+int(s["doors"]=="overlay"))
+        for x in (spec["x"],spec["x"]+a+s["reveal"]):
+            if spec["style"]=="slab":
+                box("Door",x,y,z,a,v,t,"#709a96")
+                continue
+            m,n=spec["stile"],spec["rail"]
+            for X in (x,x+a-m): box("Door stile",X,y,z,m,v,t,"#709a96")
+            for Y in (y,y+v-n): box("Door rail",x+m,Y,z,a-2*m,n,t,"#709a96")
+            u=spec["tongue"]
+            box("Door panel",x+m,y+n,z+(t-u)/2,a-2*m,v-2*n,u,"#537f7c")
+            if spec["field"]:
+                fw,fh=spec["field"]
+                box("Door field",x+(a-fw)/2,y+(v-fh)/2,z,fw,fh,(t-u)/2,"#709a96")
+    elif "doors" in job:
         p=json.loads((Path(job["doors"]["directory"])/"plan.json").read_text())[3][0][0][1]
         a,v=p[2][0]-p[0][0],p[2][1]-p[0][1]
         left=(w-2*a-s["reveal"])/2
@@ -46,6 +62,23 @@ def boards(job):
             y=toe+s["reveal"]
             if s["doors"]=="inset": y+=s["rail"] if s["frame"] else (t+.25 if base else 2*t)
             box("Door",x,y,-t*int(s["frame"])-t*int(s["doors"]=="overlay"),a,v,t,"#709a96")
+    for row in job.get("drawers",[]):
+        g,q,u=s["reveal"],s["box_thickness"],s["slide_length"]
+        a,y,v=row["width"],row["bottom"],row["wall"]
+        x=(w-a)/2
+        box("Drawer front",g,row["y"],-t,w-2*g,row["height"],t,"#588984")
+        box("Floor",x,y,0,a,q,u)
+        for X in (x,x+a-q): box("Box side",X,y+q,0,q,v,u)
+        for Z in (0,u-q): box("Box end",x+q,y+q,Z,a-2*q,v,q)
+    if job["kind"]=="corner":
+        a=s["blind_width"]
+        box("Blind cover",0 if s["blind_side"]=="left" else w-a,toe,-t,a,h-toe,t,"#789791")
+    for side in ("left","right"):
+        end=s.get("finished_ends") in (side,"both")
+        if end: box("Finished end",-t if side=="left" else w,toe,0,t,h-toe,d)
+        a=s.get("filler_"+side,0)
+        if a: box("Filler",-a-end*t if side=="left" else w+end*t,toe,-t if s["frame"] else 0,a,h-toe,t)
+    if s.get("decorative_toe"): box("Toe skin",t,0,s["toe_depth"]-t,span,toe,t,"#886043")
     return parts
 
 def render(path,placements):
@@ -55,6 +88,7 @@ def render(path,placements):
         data.append([x,y,z,angle,boards(job)])
         s=job["settings"]
         notes=Path(job["case"]["directory"],"assembly.txt").read_text()
+        notes+=" "+" ".join(job.get("shop_notes",[]))
         steps.append(f'<h3>C{i} &middot; {job["kind"].title()} &middot; {s["width"]} x {s["height"]} x {s["depth"]} in</h3><p>{escape(notes)}</p>')
     page="""<!doctype html><meta charset=utf-8><title>CarveLink | Assembly</title>
 <style>body{margin:3% auto;width:92%;max-width:1180px;background:#f6f4ee;color:#193945;font:16px/1.6 Segoe UI,sans-serif}
@@ -65,7 +99,7 @@ nav{padding:16px 0}article{background:white;padding:12px 28px;margin-top:16px}h3
 <header><h1>Assembly guide</h1><small>CARVELINK / SHOP</small></header>
 <nav><button onclick="yaw=-.6;pitch=.34;draw()">Isometric</button><button onclick="yaw=pitch=0;draw()">Front</button>
 <label>Explode <input id=amount type=range min=0 max=100 value=0 oninput="draw()"></label>
-<label><input id=hide type=checkbox onchange="draw()"> Hide doors</label>Drag to rotate</nav>
+<label><input id=hide type=checkbox onchange="draw()"> Hide fronts</label>Drag to rotate</nav>
 <canvas id=view width=1800 height=1050></canvas>
 <p>Assembly illustration in inches. Adjustable shelves are illustrative. Joinery, bores and hardware are detailed separately in the cutting files.</p>
 <article><h2>Assembly sequence</h2><ol><li>Identify parts by cabinet and label. Match left and right sides with inside faces inward.</li>
@@ -80,7 +114,7 @@ function draw(){
  for(const [ox,oy,oz,angle,all] of jobs){
  let W=Math.max(...all.map(b=>b[1]+b[4])),H=Math.max(...all.map(b=>b[2]+b[5])),D=Math.max(...all.map(b=>b[3]+b[6])),a=angle*Math.PI/180;
  for(let [name,x,y,z,w,h,d,color] of all){
- if(hide.checked&&name.startsWith('Door'))continue;
+ if(hide.checked&&(name.startsWith('Door')||name==='Drawer front'))continue;
  let v=amount.value*.009;
  x+=(x+w/2-W/2)*v;y+=(y+h/2-H/2)*v;z+=(z+d/2-D/2)*v;
  let p=[];

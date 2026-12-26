@@ -1,5 +1,11 @@
 # Changes
 
+## 0.7.0-alpha
+- Add Shaker and raised panel schedules, drawer boxes, slide drilling, blind corners, sink bases, appliance bays, fillers, finished ends and toe skins.
+- Add FaceFrame and Frameless presets, measured material profiles, saved hardware measurements and stock pricing. Include new parts in the assembly, nesting, labels and estimate.
+- Add check_clearances, warnings in the layout and report, and a sample organic SVG outline. Validate new recipes in temporary storage before publishing projects.
+- The VCarve gadget is unchanged from 0.6.0. Groove cutting, raised field profiling and exact hardware motion remain separate shop checks.
+
 ## 0.6.1-alpha
 - Use the saved cutter for validation, profile previews, reliefs and nesting. Reject conflicting cutter requests.
 - Reject closed face frames before creating projects. Account for the top dado fit when sizing inset doors. Accept tall pantry hinge positions in millimeters.
