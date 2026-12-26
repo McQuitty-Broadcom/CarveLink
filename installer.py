@@ -38,17 +38,25 @@ def transaction(files):
     return originals
 
 def config_change(data,exe,remove=False):
-    text=data.decode('utf-8')
+    bom=b"\xef\xbb\xbf" if data.startswith(b"\xef\xbb\xbf") else b""
+    text=data[len(bom):].decode("utf-8")
     block=entry(exe)
     doc=tomllib.loads(text)
     if remove:
-        if block not in text: return data
-        text=text.replace(block,'',1)
+        server=doc.get("mcp_servers",{}).get("carvelink")
+        if server!={"command":str(exe),"args":["--stdio"]} or text.count(block)!=1: return data
+        candidate=text.replace(block,"",1)
+        del doc["mcp_servers"]["carvelink"]
+        if not doc["mcp_servers"]: del doc["mcp_servers"]
+        parsed=tomllib.loads(candidate)
+        if parsed.get("mcp_servers")=={}: del parsed["mcp_servers"]
+        if parsed!=doc: return data
+        text=candidate
     else:
         if "carvelink" in doc.get("mcp_servers",{}): return data
         text+=block
     tomllib.loads(text)
-    return text.encode("utf-8")
+    return bom+text.encode("utf-8")
 
 def checksum(data):
     return hashlib.sha256(data).hexdigest()

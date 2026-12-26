@@ -16,7 +16,7 @@ def archive(path,files):
             raise ValueError("Corrupt archive")
 
 archive(dist/"CarveLink.vgadget",[("CarveLink.lua","CarveLink/CarveLink.lua")])
-source=["test_maintenance.py","fronts.py","test_options.py","test_patch.py","production.py","test_production.py","studio.py","assembly.py","test_studio.py","maintenance.py","test_reliability.py","planner.py","test_planner.py","bridge.py","test_bridge.py","upper-example.svg","checks.py","installer.py","shop.py","joinery.py","test_release.py","CHANGELOG.md","SECURITY.md","CONTRIBUTING.md",".gitignore","README.md","LICENSE","requirements.txt","CarveLink.lua","carvelink.py",
+source=["install_check.py","test_maintenance.py","fronts.py","test_options.py","test_patch.py","production.py","test_production.py","studio.py","assembly.py","test_studio.py","maintenance.py","test_reliability.py","planner.py","test_planner.py","bridge.py","test_bridge.py","upper-example.svg","checks.py","installer.py","shop.py","joinery.py","test_release.py","CHANGELOG.md","SECURITY.md","CONTRIBUTING.md",".gitignore","README.md","LICENSE","requirements.txt","CarveLink.lua","carvelink.py",
         "cabinetry.py","report.py","design.py","vectors.py","test_carvelink.py","test_cabinets.py",
         "integration.py","smoke.py","package.py"]
 examples=["leaf-example.svg","EXAMPLES.md","base-cutlist.csv","upper-parts.csv","upper-operations.csv",

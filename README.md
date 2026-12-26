@@ -102,7 +102,7 @@ Run execution_history for archived requests. Before a request starts, a failed c
 | Environment | Status |
 | --- | --- |
 | Windows, local stdio | Packaged MCP integration tested |
-| VCarve Pro 12.5 | 12.511 live inch job verified with a 48 x 96 x 0.75 test sheet, 86 vectors and three native toolpaths in 3D preview. Metric and undo tested in simulation. |
+| VCarve Pro 12.5 | 12.511 live inch job verified with a 48 x 96 x 0.75 test sheet, 86 vectors and three native toolpaths in 3D preview. Live metric import measured 30 x 78 mm and undo restored a blank job. |
 | Aspire, other VCarve versions, hosted clients | Unverified |
 | Clean Windows install, post-processing and machining | Unverified |
 

@@ -3,11 +3,18 @@ from defusedxml import ElementTree as ET
 import pyclipper as pc
 import re
 
-def read(path,w,h):
+def read(path,w,h,strict_size=False):
     if path.stat().st_size>5_000_000: raise ValueError("File too large")
     result=[]
     if path.suffix.lower()==".svg":
         root=ET.parse(path).getroot()
+        if strict_size:
+            for key,length in (("width",w),("height",h)):
+                s=root.get(key)
+                if s is None and not {"width","height"}.intersection(root.attrib): continue
+                m=re.fullmatch(r"(\d*\.?\d+)(in|mm|cm|pt|px)?",s or "")
+                if not m or abs(float(m[1])/{"in":1,"mm":25.4,"cm":2.54,"pt":72,"px":96,None:96}[m[2]]-length)>.0001:
+                    raise ValueError("SVG physical size differs from the sheet. Export the full stock at actual size.")
         a,b,c,d=map(float,root.attrib["viewBox"].replace(","," ").split())
         if not c>0 or not d>0: raise ValueError("Invalid SVG viewBox")
         if abs(c*h-d*w)>1e-6*max(c*h,d*w): raise ValueError("SVG and stock aspect ratios differ")
@@ -32,6 +39,8 @@ def read(path,w,h):
         lines=path.read_text(encoding="latin1").splitlines()
         if len(lines)%2: raise ValueError("Truncated DXF")
         pairs=[(int(k),v.strip()) for k,v in zip(lines[::2],lines[1::2])]
+        if strict_size and (9,"$INSUNITS") not in pairs:
+            raise ValueError("Sync requires DXF with declared inch units")
         if (9,"$INSUNITS") in pairs and pairs[pairs.index((9,"$INSUNITS"))+1]!=(70,"1"):
             raise ValueError("Export DXF in inches")
         if pairs[-1:]!=[(0,"EOF")]: raise ValueError("Missing DXF EOF")

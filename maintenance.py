@@ -55,14 +55,16 @@ def register(c):
         w,h,t,pages,i,ops,notes,d=c.details(project,sheet)
         if any(m["op"]!=OUT for m in ops[i]):
             raise ValueError("An export cannot verify feature operation depths. Keep the original recipe or import separate artwork.")
+        if not re.fullmatch(r'[^\\/:*?"<>|\x00-\x1f]+\.(svg|dxf)',filename,re.I):
+            raise ValueError("Give the plain SVG or DXF filename in Inbox")
         folder=(c.projects/"Inbox").resolve()
         path=(folder/filename).resolve()
         if path.parent!=folder or not path.is_file(): raise ValueError("Export the selected sheet to an Inbox file first")
-        geometry=read(path,w,h)
+        geometry=read(path,w,h,strict_size=True)
         if len(geometry)!=len(pages[i]): raise ValueError("Export every outside vector exactly once, in original order")
         revised=[(name,pts) for (name,_),pts in zip(pages[i],geometry)]
         check(revised,ops[i],w,h,t,d or .25)
-        token=hashlib.sha256(json.dumps([project,sheet,w,h,t,pages,ops,d,revised]).encode()).hexdigest()[:24]
+        token=hashlib.sha256(json.dumps([project,sheet,w,h,t,pages,ops,d,notes,revised]).encode()).hexdigest()[:24]
         changes=[dict(index=k,name=name,before=bounds(old),after=bounds(new))
                  for k,((name,old),(_,new)) in enumerate(zip(pages[i],revised),1)
                  if json.dumps(old)!=json.dumps(new)]

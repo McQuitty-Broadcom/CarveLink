@@ -184,7 +184,18 @@ def diagnostics(c):
     except (OSError,KeyError,ValueError,TypeError,AttributeError):
         valid=False
     frozen=getattr(sys,"frozen",False)
-    match=bool(frozen and exe.is_file() and Path(sys.executable).read_bytes()==exe.read_bytes())
+    def same_binary():
+        try:
+            if not frozen or not exe.is_file(): return False
+            if exe.samefile(sys.executable): return True
+            with exe.open("rb") as a, open(sys.executable,"rb") as b:
+                while True:
+                    block=a.read(1024*1024)
+                    if block!=b.read(1024*1024): return False
+                    if not block: return True
+        except OSError:
+            return False
+    match=same_binary()
     import maintenance
     return dict(updates=maintenance.updates(c.home,VERSION),version=VERSION,installed_version=VERSION if match else "unverified",
                 detected_gadget_folders=[p.name for p in public.glob("*") if p.is_dir()],
