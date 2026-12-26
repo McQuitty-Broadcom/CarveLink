@@ -1,0 +1,39 @@
+"""Build archives after compiling and testing CarveLink on Windows."""
+import hashlib
+from importlib import metadata
+from pathlib import Path
+import sys
+from zipfile import ZipFile,ZIP_DEFLATED
+
+dist=Path("dist")
+dist.mkdir(exist_ok=True)
+def archive(path,files):
+    with ZipFile(path,"w",ZIP_DEFLATED) as z:
+        for source,dest in files:
+            z.write(source,dest)
+    with ZipFile(path) as z:
+        if z.testzip() is not None:
+            raise ValueError("Corrupt archive")
+
+archive(dist/"CarveLink.vgadget",[("CarveLink.lua","CarveLink/CarveLink.lua")])
+source=[".gitignore","README.md","LICENSE","requirements.txt","CarveLink.lua","carvelink.py",
+        "cabinetry.py","report.py","design.py","vectors.py","test_carvelink.py","test_cabinets.py",
+        "integration.py","smoke.py","package.py"]
+archive(dist/"CarveLink-source.zip",[(name,"CarveLink/"+name) for name in source])
+notices=dist/"THIRD-PARTY.txt"
+with notices.open("w",encoding="utf8") as out:
+    print("Python runtime and build environment notices. Includes test and packaging dependencies.",file=out)
+    for f in [Path(sys.base_prefix)/"LICENSE.txt",Path(sys.base_prefix)/"tcl/tcl8.6/license.terms",Path(sys.base_prefix)/"tcl/tk8.6/license.terms"]:
+        if f.exists(): print(f.read_text(errors="replace"),file=out)
+    for line in Path("requirements.txt").read_text().splitlines():
+        lib=metadata.distribution(line.split("==")[0])
+        print("\n--- "+line+" ---",file=out)
+        print(lib.metadata.get("License-Expression") or lib.metadata.get("License",""),file=out)
+        for file in lib.files or []:
+            if file.name.lower().startswith(("license","licence","copying","notice")) and ".dist-info" in str(file):
+                print(file.locate().read_text(errors="replace"),file=out)
+binary=dist/"CarveLink-0.2-Windows.zip"
+archive(binary,[(p,"CarveLink/"+p.name) for p in [dist/"CarveLink.exe",dist/"CarveLink.vgadget",Path("README.md"),Path("LICENSE"),notices]])
+with (dist/"SHA256SUMS.txt").open("w") as f:
+    for p in (dist/"CarveLink.exe",dist/"CarveLink.vgadget",dist/"CarveLink-source.zip",binary):
+        print(hashlib.sha256(p.read_bytes()).hexdigest(),p.name,sep="  ",file=f)
