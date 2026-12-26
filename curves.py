@@ -31,6 +31,7 @@ def num(v, low=-10000, high=10000):
 
 def name(s):
     require(isinstance(s, str) and re.fullmatch("[A-Za-z][A-Za-z0-9_-]{0,39}", s), "Use a short alphanumeric vector ID")
+    require(s.casefold() != "defpoints", "Defpoints is reserved by DXF. Choose another vector ID.")
     return s
 
 

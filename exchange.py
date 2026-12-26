@@ -69,7 +69,8 @@ def svg(raw,w,h):
     root = ET.fromstring(raw, forbid_dtd=True)
     require(root.tag.split("}")[-1]=="svg", "Expected SVG root")
     a = root.attrib
-    require(a.get("preserveAspectRatio","xMidYMid meet").strip() in ("xMidYMid","xMidYMid meet","none"), "Unsupported SVG aspect ratio mode")
+    aspect = " ".join(a.get("preserveAspectRatio","xMidYMid meet").split())
+    require(aspect in ("xMidYMid","xMidYMid meet","none"), "Unsupported SVG aspect ratio mode")
     if "viewBox" in a:
         x,y,vw,vh = numbers(a["viewBox"])
     else:
@@ -79,7 +80,7 @@ def svg(raw,w,h):
     require(("width" in a)==("height" in a), "Give both SVG dimensions")
     sw,sh = (inches(a["width"]),inches(a["height"])) if "width" in a else (w,h)
     sx,sy = sw/vw,sh/vh
-    if a.get("preserveAspectRatio") != "none":
+    if aspect != "none":
         sx = sy = min(sx,sy)
     t = Transform().translate((sw-vw*sx)/2,h-(sh-vh*sy)/2).scale(sx,-sy).translate(-x,-y)
 

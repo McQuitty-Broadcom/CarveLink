@@ -1,5 +1,10 @@
 # Changes
 
+## 0.8.1-alpha
+- Preserve the requested SVG scale when preserveAspectRatio contains extra whitespace. Reimport affected SVG files and verify dimensions before machining.
+- Reject Defpoints in any capitalization for shape and edit result IDs before DXF export. Choose another ID.
+- Keep the existing 0.6.0 V4 gadget.
+
 ## 0.8.0-alpha
 - Add design_cutting_board, design_vectors, drawing_recipe, edit_vectors and import_artwork. Export smooth SVG and layered DXF geometry separately from toolpath planning.
 - Add a parametric pear outline and adjustable shoulder-crossing groove, transforms, fillets, offsets, boolean operations, lettering and six editable examples.

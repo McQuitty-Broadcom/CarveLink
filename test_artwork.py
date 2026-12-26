@@ -168,3 +168,19 @@ def test_reject_names(host):
         design([rectangle('bad"'),rectangle()])
     with pytest.raises(ValueError):
         design([rectangle(),rectangle("base")])
+
+
+@pytest.mark.parametrize("mode,left,right",[(" none ",0,4),("none",0,4),(" xMidYMid meet ",1,3)])
+def test_svg_aspect_spacing(host,mode,left,right):
+    f=c.projects/"Inbox"/"aspect.svg"
+    f.parent.mkdir(parents=True)
+    f.write_text(f'<svg width="4in" height="2in" viewBox="0 0 2 2" preserveAspectRatio="{mode}"><rect width="2" height="2"/></svg>')
+    b=call("import_artwork",filename=f.name,width=4,height=2)
+    assert b["layers"]["Vector1"]["bounds"]==[left,0,right,2]
+
+
+def test_reserved_layer(host):
+    with pytest.raises(ValueError,match="Defpoints"):
+        design([rectangle("Defpoints")])
+    with pytest.raises(ValueError,match="Defpoints"):
+        design([rectangle()],[dict(op="move",target="Base",dx=1,dy=0,result="dEFPOINTS")])

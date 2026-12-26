@@ -53,7 +53,7 @@ Coordinates are inches from the lower-left corner. An SVG path string in a **des
 
 <img src="tray-example.svg" width="360" alt="Two rounded tray contours">
 
-Every shape has a unique ID beginning with a letter. Use up to 40 letters, digits, hyphens or underscores. Each shape has a kind and the fields below.
+Every shape has a unique ID beginning with a letter. Use up to 40 letters, digits, hyphens or underscores. DXF reserves Defpoints in any capitalization for both shape and edit result IDs. Each shape has a kind and the fields below.
 
 | Kind | Fields and meaning |
 | --- | --- |

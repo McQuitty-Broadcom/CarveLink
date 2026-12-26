@@ -34,7 +34,7 @@ with notices.open("w",encoding="utf8") as out:
         for file in lib.files or []:
             if file.name.lower().startswith(("license","licence","copying","notice")) and ".dist-info" in str(file):
                 print(file.locate().read_text(errors="replace"),file=out)
-binary=dist/"CarveLink-0.8.0-Windows.zip"
+binary=dist/"CarveLink-0.8.1-Windows.zip"
 archive(binary,[(p,"CarveLink/"+p.name) for p in [dist/"CarveLink.exe",dist/"CarveLink.vgadget",Path("README.md"),Path("upper-example.svg"),Path("CHANGELOG.md"),Path("SECURITY.md"),Path("CONTRIBUTING.md"),Path("LICENSE"),notices,*map(Path,examples)]])
 with (dist/"SHA256SUMS.txt").open("w") as f:
     for p in (dist/"CarveLink.exe",dist/"CarveLink.vgadget",dist/"CarveLink-source.zip",binary):
